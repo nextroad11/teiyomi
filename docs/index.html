@@ -180,7 +180,7 @@ table.card.cdv{table-layout:fixed;width:100%;min-width:0}.card.cdv th,.card.cdv 
 .sb.won{outline:2px solid var(--good)}
 .sb-mark{font-size:16px;font-weight:700;height:20px;color:var(--ana)}.sb-name{font-size:11px;font-weight:700;line-height:1.25;word-break:break-all;max-height:2.5em;overflow:hidden}
 .sb-cls{font-size:10px;color:var(--muted)}.sb-cls em{font-style:normal;color:var(--ana);font-weight:700}
-.sb-p{font:700 14px var(--f-num)}.sb-foot{font-size:11px;font-weight:700}.sb-foot.fg-up{color:var(--good)}.sb-foot.fg-dn{color:var(--ana)}.sb-foot.fg-mid{color:var(--muted)}
+.sb-p{font:700 14px var(--f-num)}.sb-p3{font-size:10px;color:var(--muted);white-space:nowrap}.sb-foot{font-size:11px;font-weight:700}.sb-foot.fg-up{color:var(--good)}.sb-foot.fg-dn{color:var(--ana)}.sb-foot.fg-mid{color:var(--muted)}
 .sb-ex{font:11px var(--f-num);color:var(--muted);border-radius:4px;padding:0 3px}.sb-ex.r1{background:var(--ana);color:#fff}.sb-ex.r2{background:color-mix(in srgb,var(--ana) 45%,transparent);color:#fff}
 .sc-note{margin:0;font-size:11px;color:var(--muted)}
 .rbanner{border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--surface)}
@@ -1772,9 +1772,9 @@ function summaryHtml(r,a,res){
     <div class="sc-boats">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>{const er=b.exTime!=null?exs.indexOf(b.exTime)+1:0;
       return `<div class="sb${res&&res.order&&res.order.startsWith(b.waku+'-')?' won':''}"><span class="sb-mark">${mark(b.waku)}</span><span class="bn lg sb-n" data-n="${b.waku}">${b.waku}</span>
         <span class="sb-name">${esc((b.name||'').replace(/\s+/g,''))}</span><span class="sb-cls">${esc(b.cls||'')}${b.course!==b.waku?` <em>${b.course}コ</em>`:''}</span>
-        <b class="sb-p">${pct(b.pWin)}</b><span class="sb-foot fg-${fgCls(b.footGrade)}">足${b.footGrade}</span>
+        <b class="sb-p">${pct(b.pWin)}</b><span class="sb-p3">3連対 ${pct(b.course===1&&a.one&&a.one.in3!=null?a.one.in3:a.combos.reduce((t,c)=>t+(c.k.split('-').includes(String(b.waku))?c.pAi:0),0))}</span><span class="sb-foot fg-${fgCls(b.footGrade)}">足${b.footGrade}</span>
         <span class="sb-ex${er===1?' r1':er===2?' r2':''}">${b.exTime!=null?b.exTime.toFixed(2):'-'}</span></div>`;}).join('')}</div>
-    <p class="sc-note">印はAIの1着率の順（◎○▲△）。足は舟足評価、下の数字は展示タイム（赤が1位・橙が2位）。</p>
+    <p class="sc-note">印はAIの1着率の順（◎○▲△）。大きい％がAIの1着率、「3連対」はAIが見た3着以内に入る確率（120通りの見込みの合計。11/12〜27で実際の率とほぼ一致。1コースの艇は上の「1号艇が飛ぶ」と同じ数字）。足は舟足評価、下の数字は展示タイム（赤が1位・橙が2位）。</p>
   </div>`;}
 function jumpNav(items){return `<nav class="jump" aria-label="このレースの中の移動">${items.map(([id,t])=>`<a href="#${id}" data-jump="${id}">${t}</a>`).join('')}</nav>`;}
 
@@ -2264,7 +2264,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='128';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='129';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
