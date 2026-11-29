@@ -235,6 +235,7 @@ table.card.cdv{table-layout:fixed;width:100%;min-width:0}.card.cdv th,.card.cdv 
 .ink-lose{margin:4px 0;font-size:15px}.ink-lose b{color:var(--ana)}
 .toku-one{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:14px}.toku-one .cls{font-size:12px;font-weight:700;padding:0 6px;border-radius:6px;background:var(--bg);color:var(--muted)}
 .toku-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:center;gap:6px 10px;margin:2px 0 6px}.toku-pick>.sub{grid-column:1/-1;font-size:12px;color:var(--muted);margin:0}
+.hd-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.hd-btn{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--sur);font-weight:700}.hd-btn small{font-weight:400;font-size:10px;color:var(--muted)}.hd-btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}.hd-btn.on small{color:#ddd}.hd-top{font-weight:800;color:var(--good)}.hd-t{width:100%;border-collapse:collapse;font-size:14px}.hd-t th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.hd-t th:first-child{text-align:left}.hd-t td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}.hd-t td.n{text-align:right;font-family:var(--f-num)}
 .tag-stack{display:flex;flex-wrap:wrap;gap:4px 6px;flex-basis:100%}.tag-stack .brk{flex-basis:100%;height:0}
 .cancel-tag{font-size:12px;font-weight:700;color:#b42318;background:#fdecea;border-radius:999px;padding:1px 8px}
 .ink-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:var(--bg)}.ink-pick-h{font-weight:700;margin-right:2px}.ink-pick .sub{flex-basis:100%;margin:2px 0 0}
@@ -2002,6 +2003,33 @@ function ashiHtml(r,a){
     ${a.boats.slice().sort((x,y)=>y.foot-x.foot).map(b=>{const o=(b.parts.olap||0)+(b.parts.oturn||0)+(b.parts.ostr||0);return `<tr><td>${bn(b.waku)}</td><td class="n">${f(b.parts.ex||0)}</td><td class="n">${f(o)}</td><td class="n">${f((b.parts.mfoot||0)+(b.parts.madj||0))}</td><td class="n"><b>${f(b.foot)}</b></td><td><b class="fg fg-${fgCls(b.footGrade)}">${b.footGrade}</b></td></tr>`;}).join('')}
     </tbody></table></div>${makuriHtml(r,a)}</div>`;}
 const ASHI_SKIP_NOTE=(jc,r)=>'展示タイムがまだ無いため、';
+// 11/30 殿：先頭艇別の2着率・3着率（1着の艇を決めたとき、ほかの艇が2着・3着に来る確率）。AIの3連単120通りの見込みから計算。
+// 11/12〜27の1,992R・実際に1着になった艇で答え合わせ：40%台まではほぼ見込みどおり、50%を超える2着率だけ出しすぎ（54%→実際46%・64%→53%）なので、45%を超えた分は4割に縮めて出す
+const HEAD_CAL2=p=>p<=0.45?p:0.45+(p-0.45)*0.4;
+function headHtml(r,a){
+  if(!a||!a.combos||!a.combos.length)return '';
+  const P={};a.combos.forEach(c=>P[c.k]=c.pAi);
+  const byW=a.boats.slice().sort((x,y)=>y.pWin-x.pWin);
+  let def=byW[0].waku;
+  if(a.ink&&a.ink.km&&a.ink.km.length&&a.ink.lose>=0.5)def=a.ink.km[0].waku;
+  const nm=w=>{const b=a.boats.find(x=>x.waku===w)||{};return esc((b.name||'').replace(/\s+/g,''));};
+  const tbl=H=>{const pH=Object.entries(P).reduce((t,[k,v])=>t+(k[0]===String(H)?v:0),0);if(pH<=0)return '';
+    const rows=a.boats.filter(b=>b.waku!==H).map(b=>{const w=String(b.waku);let p2=0,p3=0;
+      for(const k in P){if(k[0]!==String(H))continue;if(k[2]===w)p2+=P[k];if(k[4]===w)p3+=P[k];}
+      return {w:b.waku,p2:HEAD_CAL2(p2/pH),p3:p3/pH};}).sort((x,y)=>(y.p2+y.p3)-(x.p2+x.p3));
+    const m2=Math.max(...rows.map(x=>x.p2)),m3=Math.max(...rows.map(x=>x.p3));
+    return `<div class="hd-tbl" data-h="${H}"${H===def?'':' hidden'}><p class="sub">${bn(H)} <b>${nm(H)}</b> が1着のとき（AIの1着率 ${pct(pH)}）</p>
+      <table class="hd-t"><thead><tr><th>艇</th><th>2着率</th><th>3着率</th><th>2・3着</th></tr></thead><tbody>
+      ${rows.map(x=>`<tr><td>${bn(x.w)} ${nm(x.w)}</td><td class="n${x.p2===m2?' hd-top':''}">${pct(x.p2)}</td><td class="n${x.p3===m3?' hd-top':''}">${pct(x.p3)}</td><td class="n">${pct(x.p2+x.p3)}</td></tr>`).join('')}
+      </tbody></table></div>`;};
+  return `<div class="panel hdp"><h3>先頭艇別の2着率・3着率</h3>
+    <p class="sub">1着に置く艇を選ぶと、ほかの艇が2着・3着に来る確率を出します（AIの3連単の見込みから計算）。最初に出ているのは${a.ink&&a.ink.lose>=0.5?'負け方の予想のいちばん上の艇':'AIの1着率が一番高い艇'}です。</p>
+    <div class="hd-seg">${byW.map(b=>`<button type="button" class="hd-btn${b.waku===def?' on':''}" data-h="${b.waku}">${b.waku}<small>${pct(b.pWin)}</small></button>`).join('')}</div>
+    ${byW.map(b=>tbl(b.waku)).join('')}
+    <p class="hint">11/12〜27の1,992レースで答え合わせ：40%台まではほぼ見込みどおり。50%を超える2着率は出しすぎだったので、実際の率に合わせて縮めています。ボタンの下の％はAIの1着率。</p></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.hd-btn');if(!b)return;const box=b.closest('.hdp');if(!box)return;
+  box.querySelectorAll('.hd-btn').forEach(x=>x.classList.toggle('on',x===b));box.querySelectorAll('.hd-tbl').forEach(t=>t.hidden=t.dataset.h!==b.dataset.h);});
 function oriHtml(r,a){
   const o=r.before&&r.before.ori, bf=(r.before&&r.before.boats)||{};
   const items=o&&o.items?o.items:[];
@@ -2248,9 +2276,10 @@ function renderSelf(){
   el.innerHTML=`<div style="display:grid;gap:18px">
     ${summaryHtml(r,a,res)}
     ${windKmHtml(r.before,r.jcd,r.venue||VENUES[r.jcd])}
-    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],['s-ori','オリ展'],['s-tenkai','展開']])}
+    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],['s-head','先頭艇別'],['s-ori','オリ展'],['s-tenkai','展開']])}
     <div id="s-course">${courseHtml(r,a)}</div>
     <div id="s-ashi">${ashiHtml(r,a)}</div>
+    <div id="s-head">${headHtml(r,a)}</div>
     <div id="s-ori">${oriHtml(r,a)}</div>
     <div id="s-tenkai">${tenkaiHtml(r,a)}</div>
     <div class="comment">
@@ -2264,7 +2293,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='129';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='130';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
