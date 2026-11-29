@@ -2024,9 +2024,9 @@ function headHtml(r,a){
       </tbody></table></div>`;};
   return `<div class="panel hdp"><h3>先頭艇別の2着率・3着率</h3>
     <p class="sub">1着に置く艇を選ぶと、ほかの艇が2着・3着に来る確率を出します（AIの3連単の見込みから計算）。最初に出ているのは${a.ink&&a.ink.lose>=0.5?'負け方の予想のいちばん上の艇':'AIの1着率が一番高い艇'}です。</p>
-    <div class="hd-seg">${byW.map(b=>`<button type="button" class="hd-btn${b.waku===def?' on':''}" data-h="${b.waku}">${b.waku}<small>${pct(b.pWin)}</small></button>`).join('')}</div>
+    <div class="hd-seg">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>`<button type="button" class="hd-btn${b.waku===def?' on':''}" data-h="${b.waku}">${b.waku}<small>${pct(b.pWin)}</small></button>`).join('')}</div>
     ${byW.map(b=>tbl(b.waku)).join('')}
-    <p class="hint">11/12〜27の1,992レースで答え合わせ：40%台まではほぼ見込みどおり。50%を超える2着率は出しすぎだったので、実際の率に合わせて縮めています。ボタンの下の％はAIの1着率。</p></div>`;
+    <p class="hint">11/12〜27の1,992レースで答え合わせ：40%台まではほぼ見込みどおり。50%を超える2着率は出しすぎだったので、実際の率に合わせて縮めています。ボタンは枠番の順、下の％はAIの1着率。</p></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.hd-btn');if(!b)return;const box=b.closest('.hdp');if(!box)return;
   box.querySelectorAll('.hd-btn').forEach(x=>x.classList.toggle('on',x===b));box.querySelectorAll('.hd-tbl').forEach(t=>t.hidden=t.dataset.h!==b.dataset.h);});
@@ -2293,7 +2293,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='130';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='131';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
