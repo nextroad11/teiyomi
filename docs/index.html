@@ -1889,8 +1889,10 @@ function courseHtml(r,a0){
   // 11/25 殿：写真（出走表サイト）のように縦に（1〜6コースを横に並べ、項目を縦に）
   const cols=a.boats.slice().sort((x,y)=>x.course-y.course).map(b=>{
     const e=STATS.p[String(b.toban)]||{},cy=(e.cy||[])[b.course-1],B=STATS.cbase[b.course-1];
-    const k=e.kon,konOk=k&&k.jcd===r.jcd&&rd&&dd(k.last,rd)<=2;
-    const kon=konOk?`<td class="n ${k.rk<=B.rk-0.6?'cd-hi':k.rk>=B.rk+0.6?'cd-lo':''}">${k.st.toFixed(2).slice(1)}<small>${k.rk.toFixed(1)}番・${k.days}日</small></td>`:'<td class="n cd-na">-</td>';
+    // 11/29 殿：今節STが空欄だった（学習時の集計は週1回なので、今の開催に間に合わない）。
+    // 毎朝のB級ウォッチの集計（前日までの今節の本番ST）＋今日すでに終わったレースの本番STで出す（konST。上の「今節」の表と同じ数字）
+    const k=konST(r,b.toban);
+    const kon=k?`<td class="n ${k.rk<=B.rk-0.6?'cd-hi':k.rk>=B.rk+0.6?'cd-lo':''}">${k.st.toFixed(2).slice(1)}<small>${k.rk.toFixed(1)}番・${k.n}走</small></td>`:`<td class="n cd-na">${(()=>{const m=konAshi(r,b.toban);return m===null?'初日':'-';})()}</td>`;
     const head=`<th class="cdv-h"><div>${b.course}</div>${bn(b.waku)}<b class="pl-link cdv-name" data-t="${b.toban}" role="button" tabindex="0">${esc((b.name||'').replace(/\s+/g,''))}</b></th>`;
     if(!cy||!cy[0]){const na='<td class="n cd-na">-</td>';return {head,n:'<td class="n cd-na">0</td>',w:na,t2:na,t3:na,st:na,kon,km:na};}
     const [n,w,t2,t3,stS,stN,rkS,sa,ma,mz,ni]=cy, st=stN?stS/stN:null, rk=stN?rkS/stN:null;
@@ -1901,7 +1903,7 @@ function courseHtml(r,a0){
   const ROWS=[['n','走数'],['w','1着率'],['t2','2連率'],['t3','3連率'],['st','平均ST'],['kon','今節ST']];
   const rows=ROWS.map(([k,l])=>`<tr><th class="cdv-l">${l}</th>${cols.map(c=>c[k]).join('')}</tr>`).join('');
   return `<div class="panel cdata"><h3>コース別データ（直近1年）</h3>
-    <p class="sub">今日入るコース${RC?'（<b>本番の進入</b>）':r.before&&r.before.complete?'（展示の進入）':'（枠なりの想定）'}${RC&&a0.boats.some(b=>RC[b.waku]&&RC[b.waku]!==b.course)?`（展示と違った艇：${a0.boats.filter(b=>RC[b.waku]&&RC[b.waku]!==b.course).map(b=>`${b.waku}号艇 展示${b.course}→本番${RC[b.waku]}コース`).join('、')}）`:''}での、その選手の直近1年の成績。<span class="cd-hi">緑</span>は全国のそのコースの平均よりはっきり良い、<span class="cd-lo">灰色</span>は悪い。STの「番」は6艇中で何番目に早いか（平均）。今節は同じ場で続けて走っている日（昨日まで）の平均STと順番。</p>
+    <p class="sub">今日入るコース${RC?'（<b>本番の進入</b>）':r.before&&r.before.complete?'（展示の進入）':'（枠なりの想定）'}${RC&&a0.boats.some(b=>RC[b.waku]&&RC[b.waku]!==b.course)?`（展示と違った艇：${a0.boats.filter(b=>RC[b.waku]&&RC[b.waku]!==b.course).map(b=>`${b.waku}号艇 展示${b.course}→本番${RC[b.waku]}コース`).join('、')}）`:''}での、その選手の直近1年の成績。<span class="cd-hi">緑</span>は全国のそのコースの平均よりはっきり良い、<span class="cd-lo">灰色</span>は悪い。STの「番」は6艇中で何番目に早いか（平均）。今節STは、この開催でここまでに走った本番の平均STと順番（今日の終わったレースも含む）。</p>
     <div class="tablebox"><table class="card cdv"><thead><tr><th class="cdv-l">コース</th>${cols.map(c=>c.head).join('')}</tr></thead><tbody>${rows}</tbody>
     <tfoot><tr><td colspan="7" class="cd-base">全国平均の1着率（1〜6コース）${STATS.cbase.map(B=>pc(B.win)).join('・')}</td></tr></tfoot></table></div>${oneLossHtml(r,a)}${outerWinHtml(r,a)}</div>`;}
 
@@ -2262,7 +2264,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='127';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='128';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
