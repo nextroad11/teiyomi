@@ -1607,7 +1607,7 @@ function renderTobu(kind='ana'){
   </div>`;
   el.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{if(TK){tokuSort=b.dataset.s;LS.set('tokuSort',tokuSort);}else{tobuSort=b.dataset.s;LS.set('tobuSort',tobuSort);}renderTobu(kind);}));
   el.querySelectorAll('.ana-card').forEach(b=>b.addEventListener('click',()=>{const r=races.find(x=>x.id===b.dataset.id);if(!r)return;
-    jcdSel=r.jcd;LS.set('jcd',jcdSel);raceId=r.id;view=TK?'self':'yoso'; /* 11/26 殿：特別戦は自分で予想へ */LS.set('view',view);const s2=$('#venue');if(s2)s2.value=String(jcdSel);renderChips();renderView();window.scrollTo(0,0);}));
+    jcdSel=r.jcd;LS.set('jcd',jcdSel);raceId=r.id;view='self'; /* 11/26 殿：特別戦は自分で予想へ・11/30 穴レースも自分で予想へ */LS.set('view',view);const s2=$('#venue');if(s2)s2.value=String(jcdSel);renderChips();renderView();window.scrollTo(0,0);}));
 }
 
 // ---------------------------------------------------------------- スリット予測・展開予想
@@ -2305,7 +2305,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='138';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='139';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
