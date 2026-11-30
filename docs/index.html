@@ -1553,7 +1553,8 @@ function renderTobu(kind='ana'){
   // 展示で浮上（参考）：前日は選ばれず、展示後の万舟期待と飛ぶ確率が両方高いもの
   rows.forEach(x=>{x.anaPick=x.pick;});
   if(TK)rows.forEach(x=>{x.pick=tokuOK(x.r,x.a0);x.rise=!x.pick&&!!x.a&&tokuOK(x.r,x.a);});
-  else rows.forEach(x=>{x.rise=!x.pick&&x.a&&x.a.one.tobu>=0.35&&x.a.manP>=0.20;});
+  // 11/30 殿：穴レースの「展示で浮上」はやめる（買わせても回収率は良くならず、100倍以上も平均並み。穴予想（AI）が買う前日の穴レースだけを並べる）
+  else rows.forEach(x=>{x.rise=false;});
   const pick=rows.filter(x=>x.pick), rise=rows.filter(x=>x.rise);
   const SO=TK?tokuSort:tobuSort;
   // 11/28 殿：中止・順延のレースは締切の時刻がおかしく入るので、時刻の代わりに「中止」などを出し、一覧の最後に回す
@@ -2305,7 +2306,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='139';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='140';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
