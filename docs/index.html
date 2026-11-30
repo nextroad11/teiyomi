@@ -1567,17 +1567,17 @@ function renderTobu(kind='ana'){
     const af=areForm(x.a||x.a0);
     return `<button class="ana-card${x.rise?' rise':''}" data-id="${esc(r.id)}">
       <div class="ana-head"><b>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</b>${r.cancel?`<span class="cancel-tag">${esc(r.cancel)}</span>`:`<span>${esc(r.deadline||'')}</span>`}
-        ${x.pick?(TK?'':`<span class="ana-star">${'★'.repeat(x.star)}${'☆'.repeat(3-x.star)}</span>`):'<span class="rise-badge">⬆ 展示で浮上</span>'}
-        ${TK?`<span class="tag">${esc((r.name||'').trim())}</span>`:''}
+        ${x.pick?'':'<span class="rise-badge">⬆ 展示で浮上</span>'}
+        <span class="tag">${esc((r.name||'').trim())}</span>
         ${((x.a||x.a0).manP>=0.20)?`<span class="man-badge">高配当寄り</span>`:''}
-        ${TK?(()=>{const b1=(r.boats||[]).find(b=>b.waku===1);return b1?`<span class="toku-one">${bn(1)} ${esc(b1.name||'')}<span class="cls">${esc(b1.cls||'')}</span></span>`:'';})():''}
-        ${TK?'<span class="tag-stack">':''}<span class="tag">1号艇が飛ぶ ${pc(x.a0.one.tobu)}${x.a?'→'+pc(x.a.one.tobu):''}</span>
-        ${TK?`<span class="tag">万舟期待 ${pc(x.a0.manP)}${x.a?'→'+pc(x.a.manP):''}</span>`:''}
-        ${TK&&((x.a0&&x.a0.ink)||(x.a&&x.a.ink))?`<span class="brk"></span><span class="tag">1着を逃す（負け方の予想） ${x.a0&&x.a0.ink?pc(x.a0.ink.lose):'-'}${x.a&&x.a.ink?'→'+pc(x.a.ink.lose):''}</span>`:''}
-       ${TK?'</span>':''}
+        ${(()=>{const b1=(r.boats||[]).find(b=>b.waku===1);return b1?`<span class="toku-one">${bn(1)} ${esc(b1.name||'')}<span class="cls">${esc(b1.cls||'')}</span></span>`:'';})()}
+        <span class="tag-stack"><span class="tag">1号艇が飛ぶ ${pc(x.a0.one.tobu)}${x.a?'→'+pc(x.a.one.tobu):''}</span>
+        <span class="tag">万舟期待 ${pc(x.a0.manP)}${x.a?'→'+pc(x.a.manP):''}</span>
+        ${((x.a0&&x.a0.ink)||(x.a&&x.a.ink))?`<span class="brk"></span><span class="tag">1着を逃す（負け方の予想） ${x.a0&&x.a0.ink?pc(x.a0.ink.lose):'-'}${x.a&&x.a.ink?'→'+pc(x.a.ink.lose):''}</span>`:''}
+       </span>
         ${done?`<span class="ana-res ${res.payout>=10000?'man':''}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}</div>
       <div class="ana-why"><p class="ana-lbl">前日の理由</p><ul>${pre.map(t=>`<li>${t}</li>`).join('')}</ul></div>
-      <div class="ana-why"><p class="ana-lbl">展示後</p>${TK&&x.a&&x.a.ink?(()=>{const W=[...new Set(x.a.ink.km.slice(0,5).map(q=>q.waku))];if(W.length<2)return '';const n=(INK_PICK[W.length]||[2])[0];
+      <div class="ana-why"><p class="ana-lbl">展示後</p>${x.a&&x.a.ink?(()=>{const W=[...new Set(x.a.ink.km.slice(0,5).map(q=>q.waku))];if(W.length<2)return '';const n=(INK_PICK[W.length]||[2])[0];
           return `<div class="toku-pick"><span class="sub">1着候補</span>${W.slice(0,n).map(w=>{const b=(r.boats||[]).find(q=>q.waku===w)||{};return `<span class="toku-one">${bn(w)} ${esc(b.name||'')}<span class="cls">${esc(b.cls||'')}</span></span>`;}).join('')}</div>`;})():''}${post?`<ul>${post.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="sub">展示が出たら、変わったことをここに書きます。</p>'}</div>
       ${x.anaPick?((x.a&&ODDS.date===dateSel)?aiAnaHtml(r,x.a,res):''):(af&&!done?`<p class="ana-form">狙うなら（参考）：${[af.F,af.S,af.T].map(s=>s.join('')).join('→')}・${af.pts}点</p>`:'')}
       ${TK&&x.anaPick?'<p class="sub">このレースは穴レースにも選ばれています。</p>':''}
@@ -2305,7 +2305,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='137';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='138';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
