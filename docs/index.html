@@ -396,11 +396,11 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
     <button role="tab" id="tab-yoso" aria-selected="true" data-view="yoso">予想</button>
     <button role="tab" id="tab-kin" aria-selected="false" data-view="kin">金予想</button>
     <button role="tab" id="tab-ike" aria-selected="false" data-view="ike">池予想</button>
-    <button role="tab" id="tab-table" aria-selected="false" data-view="table">出走表</button>
+    <button role="tab" id="tab-table" aria-selected="false" data-view="table" hidden>出走表</button><!-- 12/1 殿：出走表・B級ウォッチのページはなくす（データは今節ST・前日までの足で使うので読み込みは残す） -->
     <button role="tab" id="tab-self" aria-selected="false" data-view="self">自分で予想</button>
     <button role="tab" id="tab-tobu" aria-selected="false" data-view="tobu">穴レース</button>
     <button role="tab" id="tab-toku" aria-selected="false" data-view="toku">特別戦</button>
-    <button role="tab" id="tab-bw" aria-selected="false" data-view="bw">B級ウォッチ</button>
+    <button role="tab" id="tab-bw" aria-selected="false" data-view="bw" hidden>B級ウォッチ</button>
     <button role="tab" id="tab-man" aria-selected="false" data-view="man">万舟</button>
     <button role="tab" id="tab-pl" aria-selected="false" data-view="pl">選手</button>
     <button role="tab" id="tab-rec" aria-selected="false" data-view="rec">成績</button>
@@ -1252,7 +1252,7 @@ let picks=LS.get('picks',{}), exMan=LS.get('ex',{}), resMan=LS.get('res',{}), hi
 
 /* ============ 状態とデータ ============ */
 let dates=[], dateSel=null, races=[], jcdSel=null, raceId=null, view=LS.get('view','yoso');
-if(!['yoso','table','self','bw','tobu','toku','man','pl','rec'].includes(view))view='yoso';
+if(!['yoso','kin','ike','self','tobu','toku','man','pl','rec'].includes(view))view='yoso';
 const calc={mode:'form',sel:[new Set([1]),new Set([2,3]),new Set([2,3,4])],stake:100};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2306,7 +2306,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='140';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='141';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
