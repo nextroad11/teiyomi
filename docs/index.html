@@ -1412,6 +1412,9 @@ function openPlayer(t){plFill();plSel=String(t);LS.set('pls',plSel);const v=STAT
 
 // ---------------------------------------------------------------- イン飛び: その日の全レースの「1号艇が飛ぶ確率」
 let tobuSort=LS.get('tobuSort','p'), tokuSort=LS.get('tokuSort','t'); // 11/25 殿：特別戦は締切順が基本
+// 12/1 殿：1号艇がA級のレースだけを締切順で見られるように（表示だけ。選び方・買い目は変えない）
+let tobuA=LS.get('tobuA',false), tokuA=LS.get('tokuA',false);
+const oneIsA=r=>{const b1=(r.boats||[]).find(b=>b.waku===1);return !!b1&&/^A/.test(b1.cls||'');};
 // ---------------------------------------------------------------- 穴レース（前日に選び、展示で変わったことを書き足す）
 function anaRank(rows){ // rows: {r,a0}。1号艇が飛ぶ確率のその日の順位の上位 ANA_SHARE を選ぶ
   // 11/30 殿OK：「万舟期待＋1号艇が飛ぶ」の順位の合計 →「1号艇が飛ぶ」だけに変更。11/5〜29の3,677Rで、上位20%の100倍以上 19.3%→21.6%（前半22%・後半21%）・
@@ -1555,13 +1558,15 @@ function renderTobu(kind='ana'){
   if(TK)rows.forEach(x=>{x.pick=tokuOK(x.r,x.a0);x.rise=!x.pick&&!!x.a&&tokuOK(x.r,x.a);});
   // 11/30 殿：穴レースの「展示で浮上」はやめる（買わせても回収率は良くならず、100倍以上も平均並み。穴予想（AI）が買う前日の穴レースだけを並べる）
   else rows.forEach(x=>{x.rise=false;});
-  const pick=rows.filter(x=>x.pick), rise=rows.filter(x=>x.rise);
-  const SO=TK?tokuSort:tobuSort;
+  const AF=TK?tokuA:tobuA;
+  const pickAll=rows.filter(x=>x.pick);
+  const pick=pickAll.filter(x=>!AF||oneIsA(x.r)), rise=rows.filter(x=>x.rise&&(!AF||oneIsA(x.r)));
+  const SO=AF?'t':(TK?tokuSort:tobuSort);
   // 11/28 殿：中止・順延のレースは締切の時刻がおかしく入るので、時刻の代わりに「中止」などを出し、一覧の最後に回す
   const sorter0=SO==='p'?(x,y)=>x.rank-y.rank:(x,y)=>(x.r.deadline||'').localeCompare(y.r.deadline||'')||x.r.jcd-y.r.jcd;
   const sorter=(x,y)=>(!!x.r.cancel-!!y.r.cancel)||sorter0(x,y);
   pick.sort(sorter);rise.sort(sorter);
-  const done=pick.filter(x=>x.res&&x.res.order&&x.res.payout);
+  const done=pickAll.filter(x=>x.res&&x.res.order&&x.res.payout);
   const man=done.filter(x=>x.res.payout>=10000).length;
   const card=x=>{const r=x.r,res=x.res,done=res&&res.order;
     const pre=anaPreWhy(r,x.a0), post=x.hasEx&&x.a?anaPostWhy(r,x.a0,x.a):null;
@@ -1586,27 +1591,28 @@ function renderTobu(kind='ana'){
   const m50=done.filter(x=>x.res.payout>=5000).length;
   el.innerHTML=TK?`<div style="display:grid;gap:12px">
     <div class="panel"><h3>特別戦</h3>
-      <p class="sub">${fmtDate(dateSel)}の一般開催（一般戦・G3）のうち、<b>予選・一般戦以外</b>（ドリーム戦・特選・特賞・選抜・準優勝戦・優勝戦など）で、<b>前日（出走表の段階）</b>のAIが「1号艇が1着を逃す確率（負け方の予想）60%以上」と見たレース（${pick.length}レース）です。穴レースと同じく前日に決まり、展示が出たら変わったことを書き足します。</p>
+      <p class="sub">${fmtDate(dateSel)}の一般開催（一般戦・G3）のうち、<b>予選・一般戦以外</b>（ドリーム戦・特選・特賞・選抜・準優勝戦・優勝戦など）で、<b>前日（出走表の段階）</b>のAIが「1号艇が1着を逃す確率（負け方の予想）60%以上」と見たレース（${pickAll.length}レース）です。穴レースと同じく前日に決まり、展示が出たら変わったことを書き足します。</p>
       ${done.length?`<p class="sub">今日の結果：${done.length}レース中 50倍以上${m50}レース（${pc(m50/done.length)}）・万舟${man}レース（${pc(man/done.length)}）。</p>`:''}
       ${rise.length?`<p class="rise-note"><b>⬆ 展示で浮上 ${rise.length}レース</b>：${rise.map(x=>`${esc(x.r.venue||VENUES[x.r.jcd])} ${x.r.rno}R（${esc(x.r.cancel||x.r.deadline||'')}）`).join('・')}<br><span class="sub">前日は条件に届かず、展示後のAIで「1着を逃す確率60%以上」になったレースです。下の一覧に締切順でまざっています（太い枠）。</span></p>`:''}
       <details><summary class="sub">選び方と実績（11/5〜29の一般戦・G3の特別戦942R）</summary>
         <p class="hint">11/30から、選ぶ条件を「1着を逃す確率（負け方の予想・実際の率に合わせて直した数字）60%以上」に変えました（前日か展示後のどちらかで60%以上）。11/5〜29の特別戦で、60%以上は106R（1日4Rほど・1〜7R）：実際にインが負けた67%・50倍以上36%・100倍以上18%。30%以上なら1日27Rほどで42%・31%・18%、50%以上なら1日10Rほどで52%・34%・17%。1着を逃す確率が高いほどインはよく負けますが、100倍以上が出る率は条件によらず16〜18%ほどです。それまでの条件（1号艇が飛ぶ10%以上かつ万舟期待10%以上）はインが負けた41%・100倍以上17%。<br>「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字）。11/5〜29の60%以上106Rのうち31Rが該当し、2千円未満の決着19%（全体30%）・50倍以上52%（36%）・100倍以上29%（18%）。件数が少ない（1日1Rほど）ので数字は大きく振れます。</p></details>
-      <div class="seg" role="group" aria-label="並べ方"><button data-s="t" aria-pressed="${tokuSort==='t'}">締切順</button><button data-s="p" aria-pressed="${tokuSort==='p'}">穴度の高い順</button></div></div>
-    ${(pick.length||rise.length)?[...pick,...rise].sort(sorter).map(card).join(''):(races.every(r=>!(r.name||'').trim())?'<div class="panel"><p class="sub">レース名（特選・選抜・準優勝戦など）は、当日の朝7時ごろに開催一覧が入ってから分かります。前の晩には出ていないので、朝になったらここに出ます（選び方は前日の出走表の段階のAIのままです）。</p></div>':'<div class="panel"><p class="sub">この日は条件に合うレースがありません（一般開催の特別戦がない日もあります）。</p></div>')}
+      ${AF?'':`<div class="seg" role="group" aria-label="並べ方"><button data-s="t" aria-pressed="${tokuSort==='t'}">締切順</button><button data-s="p" aria-pressed="${tokuSort==='p'}">穴度の高い順</button></div>`}<div class="seg seg-a" role="group" aria-label="1号艇の級別"><button data-a="0" aria-pressed="${!AF}">全部</button><button data-a="1" aria-pressed="${AF}">1号艇A級だけ</button></div>${AF?`<p class="sub">1号艇がA級（A1・A2）のレース ${pick.length}/${pickAll.length}レースを締切順で表示しています（表示を絞るだけで、選び方・買い目は変わりません）。</p>`:''}</div>
+    ${AF&&!pick.length&&!rise.length&&pickAll.length?'<div class="panel"><p class="sub">この日の特別戦に、1号艇がA級のレースはありません。</p></div>':''}${(AF&&!pick.length&&!rise.length&&pickAll.length)?'':(pick.length||rise.length)?[...pick,...rise].sort(sorter).map(card).join(''):(races.every(r=>!(r.name||'').trim())?'<div class="panel"><p class="sub">レース名（特選・選抜・準優勝戦など）は、当日の朝7時ごろに開催一覧が入ってから分かります。前の晩には出ていないので、朝になったらここに出ます（選び方は前日の出走表の段階のAIのままです）。</p></div>':'<div class="panel"><p class="sub">この日は条件に合うレースがありません（一般開催の特別戦がない日もあります）。</p></div>')}
   </div>`:`<div style="display:grid;gap:12px">
     <div class="panel"><h3>穴レース</h3>
-      <p class="sub">${fmtDate(dateSel)}の${n}レースから、<b>前日（出走表の段階）</b>のAIで荒れやすいレース上位20%（${pick.length}レース）を選んでいます。前日23時に出走表が入った時点で決まり、展示が出たら変わったことを書き足します。</p>
+      <p class="sub">${fmtDate(dateSel)}の${n}レースから、<b>前日（出走表の段階）</b>のAIで荒れやすいレース上位20%（${pickAll.length}レース）を選んでいます。前日23時に出走表が入った時点で決まり、展示が出たら変わったことを書き足します。</p>
       ${done.length?`<p class="sub">今日の結果：${done.length}レース中 万舟${man}レース（${pc(man/done.length)}）。</p>`:''}
       ${(()=>{if(ODDS.date!==dateSel)return '';let n=0,h=0,st=0,ret=0;for(const x of done){if(!x.a)continue;const X=aiAnaForm(x.r,x.a);if(!X||!X.f)continue;n++;st+=X.S.tot;if(X.f.keys.includes(x.res.order)){h++;ret+=X.S.st[x.res.order]*x.res.payout/100;}}
         return `<p class="sub"><b>穴予想（AI）</b>：締切前100倍以上の目だけの3連単フォーメーションで、穴レースを全部買います（AIが自分で決めて、1週間ごとに見直し）。${n?`今日 ${n}レース買って的中${h}・購入${st.toLocaleString()}円・払戻${Math.round(ret).toLocaleString()}円（回収率${Math.round(ret/st*100)}%）。`:''}</p>
         <details><summary class="sub">穴予想（AI）の決まりの記録</summary><ul class="hint">${AIANA.log.map(l=>`<li>${l.d}：${esc(l.t)}</li>`).join('')}</ul></details>`;})()}
       <details><summary class="sub">選び方と実績（11/5〜29の3,677R）</summary>
         <p class="hint">11/30から、前日のAIの「1号艇が飛ぶ確率」のその日の上位20%で選びます（それまでは「万舟期待」と「1号艇が飛ぶ確率」の順位の合計）。11/5〜29で、新しい選び方の上位20%は 100倍以上21.6%（全体16.5%・前の選び方19.3%）・50倍以上39%（全体29%・前37%）・インが負けた69%（全体45%・前58%）。万舟期待だけで選んでも100倍以上は19.6%と変わりませんでした。「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字・特別戦と同じ基準）。11/5〜29の穴レース733Rのうち96R（1日4Rほど）が該当し、2千円未満の決着18%（穴レース全体28%）・50倍以上54%（39%）・100倍以上30%（22%）。展示後の評価で選び直しても万舟の当たりは良くならなかったので、選んだレースは展示で外さず、変化を書き足します。★★★は上位5%、★★は上位10%。荒れやすいレースを選ぶ仕組みで、買えばもうかることを保証するものではありません（参考の形は過去の試しで回収率100%未満）。</p></details>
-      <div class="seg" role="group" aria-label="並べ方"><button data-s="p" aria-pressed="${tobuSort==='p'}">穴度の高い順</button><button data-s="t" aria-pressed="${tobuSort==='t'}">締切順</button></div></div>
-    ${pick.map(card).join('')}
+      ${AF?'':`<div class="seg" role="group" aria-label="並べ方"><button data-s="p" aria-pressed="${tobuSort==='p'}">穴度の高い順</button><button data-s="t" aria-pressed="${tobuSort==='t'}">締切順</button></div>`}<div class="seg seg-a" role="group" aria-label="1号艇の級別"><button data-a="0" aria-pressed="${!AF}">全部</button><button data-a="1" aria-pressed="${AF}">1号艇A級だけ</button></div>${AF?`<p class="sub">1号艇がA級（A1・A2）のレース ${pick.length}/${pickAll.length}レースを締切順で表示しています（表示を絞るだけで、選び方・買い目は変わりません）。</p>`:''}</div>
+    ${AF&&!pick.length&&pickAll.length?'<div class="panel"><p class="sub">この日の穴レースに、1号艇がA級のレースはありません。</p></div>':''}${pick.map(card).join('')}
     ${rise.length?`<div class="panel"><h3>展示で浮上（参考）</h3><p class="sub">前日は対象外でしたが、展示後に「1号艇が飛ぶ35%以上」かつ「万舟期待20%以上」になったレースです。11/5〜16の試しでは前日に選んだレースほどは当たっていません。</p></div>${rise.map(card).join('')}`:''}
   </div>`;
-  el.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{if(TK){tokuSort=b.dataset.s;LS.set('tokuSort',tokuSort);}else{tobuSort=b.dataset.s;LS.set('tobuSort',tobuSort);}renderTobu(kind);}));
+  el.querySelectorAll('.seg-a button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.a==='1';if(TK){tokuA=v;LS.set('tokuA',v);}else{tobuA=v;LS.set('tobuA',v);}renderTobu(kind);}));
+  el.querySelectorAll('.seg:not(.seg-a) button').forEach(b=>b.addEventListener('click',()=>{if(TK){tokuSort=b.dataset.s;LS.set('tokuSort',tokuSort);}else{tobuSort=b.dataset.s;LS.set('tobuSort',tobuSort);}renderTobu(kind);}));
   el.querySelectorAll('.ana-card').forEach(b=>b.addEventListener('click',()=>{const r=races.find(x=>x.id===b.dataset.id);if(!r)return;
     jcdSel=r.jcd;LS.set('jcd',jcdSel);raceId=r.id;view='self'; /* 11/26 殿：特別戦は自分で予想へ・11/30 穴レースも自分で予想へ */LS.set('view',view);const s2=$('#venue');if(s2)s2.value=String(jcdSel);renderChips();renderView();window.scrollTo(0,0);}));
 }
@@ -2306,7 +2312,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='141';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='142';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
