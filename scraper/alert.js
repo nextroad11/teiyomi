@@ -103,7 +103,10 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
   const sent = fs.existsSync(sentFile) ? readJSON(sentFile) : { tobu: [] };
   ctx.__races = races;
   let n = 0;
+  // 12/2 殿：「1号艇が飛ぶ予測」の通知だけやめる（特別戦・ほかの通知はそのまま）。戻すときは true に
+  const TOBU_ALERT = false;
   for (const r of races) {
+    if (!TOBU_ALERT) break;
     if (sent.tobu.includes(r.id)) continue;
     const b = r.before;
     if (!b || !b.complete || !r.deadline) continue;
