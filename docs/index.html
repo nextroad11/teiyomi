@@ -641,10 +641,6 @@ const expectOf=c=>c>=0.40?{st:'★★★',t:'高い',cls:'hi'}:c>=0.33?{st:'★�
 const fgCls=g=>g==='S'||g==='A'?'up':g==='C'||g==='D'?'dn':'mid';
 const tobuOf=p=>p>=0.30?{t:'危ない',cls:'hi'}:p>=0.18?{t:'ややあり',cls:'mid'}:{t:'低い',cls:'lo'};
 const manOf=p=>p>=0.20?{t:'高い',cls:'hi'}:p>=0.12?{t:'ふつう',cls:'mid'}:{t:'低い',cls:'lo'};
-// 12/3 殿：ヒモ荒れ率（2・3着に、AIの3連対率が低い2艇のどちらかが入る確率。120通りの見込みの合計）。
-// 11/12〜12/2の3,104Rで見込みと実際がほぼ一致（見込み23%→実際28%、32→36、38→39、43→46、50→51。11/20以降も同じ）。全体の平均は約40%、荒れたときの配当中央値4,130円（荒れないとき1,740円）
-const himoP=a=>{if(!a||!a.combos)return null;const t3={};for(const c of a.combos)for(const w of c.k.split('-'))t3[w]=(t3[w]||0)+c.pAi;const low=Object.keys(t3).sort((x,y)=>t3[x]-t3[y]).slice(0,2);return a.combos.reduce((t,c)=>t+(low.includes(c.k[2])||low.includes(c.k[4])?c.pAi:0),0);};
-const himoOf=p=>p>=0.45?{t:'高い',cls:'hi'}:p>=0.35?{t:'ふつう',cls:'mid'}:{t:'低い',cls:'lo'};
 // 相性（11/20 殿の展開予想の式から。train.py の asa/amk/ams/av1 と同じ計算）
 // 2〜6コース：その艇の今のコースでの差し/まくり/まくり差しの率 ＋ 1コースの選手の差され/まくられ/まくり差され率（どちらも全体比のlog）
 // 1コース：負けにくさ（3つの負け方の平均の符号反転）。返り値は 枠 -> [差し相性, まくり相性, まくり差し相性, 1コースの負けにくさ]
@@ -1797,9 +1793,9 @@ function summaryHtml(r,a,res){
   return `<div class="scard">
     <div class="sc-head"><h2>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R <small>${esc(r.name||'')}</small></h2><span class="meta">${r.distance?r.distance+'m・':''}締切 ${esc(r.deadline||'-')}${r.day?'・'+esc(r.day):''}</span></div>
     <div class="sc-kpi">
+      <div class="k ex-${e.cls}"><span>本線の期待度</span><b>${e.st}</b><small>的中確率 ${pct(a.cover)}</small></div>
       <div class="k man-${m.cls}"><span>万舟期待</span><b>${pct(a.manP)}</b><small>${m.t}（平均13%）</small></div>
       <div class="k tobu-${t.cls}"><span>1号艇が飛ぶ</span><b>${pct(a.one.tobu)}</b><small>1着 ${pct(a.one.win)}・3着内 ${pct(a.one.in3)}</small></div>
-      ${(()=>{const hp=himoP(a);if(hp==null)return '';const h=himoOf(hp);return `<div class="k man-${h.cls}"><span>ヒモ荒れ</span><b>${pct(hp)}</b><small>${h.t}（平均40%）</small></div>`;})()}
     </div>
     <div class="sc-tags">${tags.map(([c,x])=>`<span class="pill ${c}">${esc(x)}</span>`).join('')}</div>
     <div class="sc-boats">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>{const er=b.exTime!=null?exs.indexOf(b.exTime)+1:0;
@@ -2337,7 +2333,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='148';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='149';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
