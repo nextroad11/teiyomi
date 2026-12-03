@@ -148,6 +148,7 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
       ctx.__r = r;
       const x = vm.runInContext(`(()=>{let a0=null;try{a0=analyze({...__r,before:null,odds:null});}catch(e){}const a=analyze(__r);if(!a)return null;
         const pick=!!(a0&&tokuOK(__r,a0)),rise=!pick&&tokuOK(__r,a);if(!pick&&!rise)return null;
+        const b1=(__r.boats||[]).find(q=>q.waku===1);if(!b1||!/^A/.test(b1.cls||''))return null; // 12/3 殿：通知は1号艇がA級のときだけ（殿・金城さんとも）
         const ink=a.ink?a.ink.km.slice(0,3).map(q=>q.waku+'号艇の'+q.km):[];
         const ashi=a.boats.filter(q=>q.ashi).sort((p,q)=>p.ashi.rank-q.ashi.rank).slice(0,3).map(q=>q.waku+'号艇'+(q.footGrade?'（足'+q.footGrade+'）':''));
         return {pick,rise,name:(__r.name||'').trim(),tobu0:a0?a0.one.tobu:null,tobu:a.one.tobu,man0:a0?a0.manP:null,man:a.manP,ink,ashi,lose:a.ink?a.ink.lose:null};})()`, ctx);
