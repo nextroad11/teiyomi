@@ -1293,7 +1293,28 @@ const cache=new Map();
 function A(r){const key=JSON.stringify([r.boats,r.before,exMan[r.id]]);const c=cache.get(r.id);if(c&&c.key===key)return c.a;const a=analyze(r,exMan[r.id]);cache.set(r.id,{key,a});return a;}
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2200);}
 
-async function fetchJSON(path){const r=await fetch(DATA_BASE+path+'?t='+Math.floor(Date.now()/30000),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json();}
+// 12/4 殿：raw.githubusercontent.com のブランチ名のURLは保存から最大5分ほど古いまま返る（下関10R：21:42保存→アプリ21:48）。
+// 最新の保存番号（SHA）をGitHubに聞き、その番号のURLで読む（番号つきは古いまま返らない）。問い合わせは60秒に1回まで。
+// 問い合わせの上限（同じ回線から1時間60回）に近づいた・断られた・つながらないときは、元のブランチ名のURLに戻す
+const HEAD={sha:null,at:0,etag:null,off:0,p:null};
+function headSha(){
+  if(!/^https:\/\/raw\.githubusercontent\.com\//.test(DATA_BASE))return Promise.resolve(null);
+  const now=Date.now();if(now<HEAD.off)return Promise.resolve(null);
+  if(HEAD.p)return HEAD.p;if(now-HEAD.at<60000)return Promise.resolve(HEAD.sha);
+  HEAD.at=now;
+  return HEAD.p=(async()=>{try{
+    const h={Accept:'application/vnd.github.sha'};if(HEAD.etag)h['If-None-Match']=HEAD.etag;
+    const r=await fetch('https://api.github.com/repos/nextroad11/teiyomi/commits/data',{headers:h,cache:'no-store'});
+    if(r.status===304)return HEAD.sha;
+    const rem=parseInt(r.headers.get('x-ratelimit-remaining'),10),reset=parseInt(r.headers.get('x-ratelimit-reset'),10);
+    if(r.ok){const s=(await r.text()).trim();if(/^[0-9a-f]{40}$/.test(s)){HEAD.sha=s;HEAD.etag=r.headers.get('etag');}}
+    if(!r.ok||rem<5){HEAD.off=reset?reset*1000:Date.now()+600000;HEAD.sha=null;HEAD.etag=null;return null;}
+    return HEAD.sha;
+  }catch(_){HEAD.sha=null;HEAD.etag=null;HEAD.off=Date.now()+120000;return null;}finally{HEAD.p=null;}})();}
+async function fetchJSON(path){
+  const s=await headSha(),q='?t='+Math.floor(Date.now()/30000);
+  if(s){try{const r=await fetch(DATA_BASE.replace(/\/data\/$/,'/'+s+'/')+path+q,{cache:'no-store'});if(r.ok)return await r.json();if(r.status===404)throw new Error(404);}catch(e){if(String(e.message)==='404')throw e;}}
+  const r=await fetch(DATA_BASE+path+q,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json();}
 
 function todayJST(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10).replace(/-/g,'');}
 
@@ -2367,7 +2388,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='158';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='159';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
