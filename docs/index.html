@@ -2128,16 +2128,20 @@ function headHtml(r,a){
 // 18点（12/4 殿「18点お願い」。上から12点が特別戦予想・穴予想（AI）が12/5から買う形と同じ並び）。上から順に買ったときの確率の合計と合成オッズも出す
 function tobiTopHtml(r,a){
   if(!a||!a.combos||!a.combos.length)return '';
-  const cs=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi).slice(0,18);if(!cs.length)return '';
+  const c0=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi).slice(0,18);if(!c0.length)return '';
+  // 12/4 殿：上位12点は1着・2着でそろえて並べる（1着はAIの1着率が高い艇から、2着・3着は番号順）。13〜18点目は発生確率の順のまま。「順」は確率の順位
+  const rk={};c0.forEach((c,i)=>rk[c.k]=i+1);
+  const pw={};a.boats.forEach(b=>pw[b.waku]=b.pWin);
+  const cs=c0.slice(0,12).sort((x,y)=>(pw[y.k[0]]-pw[x.k[0]])||(x.k[0]-y.k[0])||(x.k[2]-y.k[2])||(x.k[4]-y.k[4])).concat(c0.slice(12));
   const od=ODDS.date===dateSel?oddsOf(r):null,res=resultOf(r);
   const pT=a.combos.reduce((t,c)=>t+(c.k[0]!=='1'?c.pAi:0),0);
   let cp=0,ci=0,ok=true;
   const rows=cs.map((c,i)=>{const o=od&&od.o[c.k];cp+=c.pAi;if(o)ci+=1/o;else ok=false;const m=ok&&ci?1/ci:null;
-    return `<tr${res&&res.order===c.k?' class="tb-hit"':''}${i===11&&cs.length>12?' data-cut="1"':''}><td class="n">${i+1}</td><td><span class="nums">${comboHtml(c.k)}</span></td><td class="n"><b>${pct(c.pAi)}</b></td><td class="n">${o?o:'-'}</td><td class="n">${pct(cp)}</td><td class="n${m!=null&&m>=5?' hd-top':''}">${m!=null?m.toFixed(1)+'倍':'-'}</td></tr>`;}).join('');
+    return `<tr${res&&res.order===c.k?' class="tb-hit"':''}${i===11&&cs.length>12?' data-cut="1"':''}><td class="n">${rk[c.k]}</td><td><span class="nums">${comboHtml(c.k)}</span></td><td class="n"><b>${pct(c.pAi)}</b></td><td class="n">${o?o:'-'}</td><td class="n">${pct(cp)}</td><td class="n${m!=null&&m>=5?' hd-top':''}">${m!=null?m.toFixed(1)+'倍':'-'}</td></tr>`;}).join('');
   return `<div class="panel tbp"><h3>イン飛びの発生確率が高い買い目</h3>
-    <p class="sub">1号艇が1着を逃したときの目を、AIの発生確率が高い順に18点（1号艇が1着を逃す確率 ${pct(pT)}）。オッズは${od?od.kind:'まだありません（締切15分前ごろから）'}。</p>
+    <p class="sub">1号艇が1着を逃したときの目を、AIの発生確率が高い18点（1号艇が1着を逃す確率 ${pct(pT)}）。オッズは${od?od.kind:'まだありません（締切15分前ごろから）'}。</p>
     <div class="tablebox"><table class="hd-t"><thead><tr><th>順</th><th>買い目</th><th>確率</th><th>オッズ</th><th>累計</th><th>合成</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="hint">「確率」はAIの発生確率、「累計」は1番目からその行までを全部買ったときに当たる確率、「合成」はそのとき同じ払戻になるよう配分した倍率（1÷Σ(1÷オッズ)）。「合成」が「1÷累計」より高ければ、AIの見込みでは釣り合うリターンがあります。緑は5倍以上。12番目の下の線までが、特別戦予想・穴予想（AI）が買う12点です。</p></div>`;
+    <p class="hint">上の12点は1着・2着でそろえて並べ（1着はAIの1着率が高い艇から）、13点目からは発生確率の順。「順」は発生確率の順位。「確率」はAIの発生確率、「累計」は表の1行目からその行までを全部買ったときに当たる確率、「合成」はそのとき同じ払戻になるよう配分した倍率（1÷Σ(1÷オッズ)）。「合成」が「1÷累計」より高ければ、AIの見込みでは釣り合うリターンがあります。緑は5倍以上。12番目の下の線までが、特別戦予想・穴予想（AI）が買う12点です。</p></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.hd-btn');if(!b)return;const box=b.closest('.hdp');if(!box)return;
   box.querySelectorAll('.hd-btn').forEach(x=>x.classList.toggle('on',x===b));box.querySelectorAll('.hd-tbl').forEach(t=>t.hidden=t.dataset.h!==b.dataset.h);});
@@ -2406,7 +2410,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='161';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='162';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
