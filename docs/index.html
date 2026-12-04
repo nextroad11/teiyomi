@@ -237,7 +237,7 @@ table.card.cdv{table-layout:fixed;width:100%;min-width:0}.card.cdv th,.card.cdv 
 .toku-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:center;gap:6px 10px;margin:2px 0 6px}.toku-pick>.sub{grid-column:1/-1;font-size:12px;color:var(--muted);margin:0}
 .hd-pie{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0 2px}.pie{width:132px;height:132px;border-radius:50%;position:relative;flex:none;box-shadow:0 0 0 1px var(--line)}.pie span{position:absolute;inset:30px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1.1}.pie span small{font-size:10px;font-weight:600;color:var(--muted)}
 .pie-lg{list-style:none;margin:0;padding:0;flex:1 1 100%;font-size:14px}.hd-pie .pie{margin:0 auto}.pie-lg li>span.bn{flex:none}.pie-lg li .cb{display:inline-flex;align-items:center;gap:3px;flex:none;min-width:84px;white-space:nowrap}.pie-lg li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--line)}.pie-lg li i{width:10px;height:10px;border-radius:2px;flex:none;box-shadow:0 0 0 1px var(--line)}.pie-lg li b{margin-left:auto;font-family:var(--f-num);min-width:44px;text-align:right}.pie-lg li.top b{color:var(--good)}.pie-lg li em{font-style:normal;font-family:var(--f-num);color:var(--muted);font-size:12px;min-width:62px;text-align:right}.pie-lg li u{text-decoration:none;font-family:var(--f-num);font-size:12px;min-width:56px;text-align:right;color:var(--muted)}.pie-lg li u.up{color:var(--good);font-weight:700}.pie-lg li u.dn{color:var(--ana)}.pie-lg li.hd{font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}.pie-lg li.hd b{font-family:inherit;font-weight:600}
-.hd-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.hd-btn{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:700}.hd-btn small{font-weight:400;font-size:10px;color:var(--muted)}.hd-btn.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}.hd-btn.on small{color:var(--surface);opacity:.8}.hd-top{font-weight:800;color:var(--good)}.hd-t{width:100%;border-collapse:collapse;font-size:14px}.hd-t th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.hd-t th:first-child{text-align:left}.hd-t td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}.hd-t td.n{text-align:right;font-family:var(--f-num)}
+.tbp .hd-t td,.tbp .hd-t th{padding-left:4px;padding-right:4px}.tbp tr[data-cut] td{border-bottom:2px solid var(--muted)}.tb-hit td{background:color-mix(in srgb,var(--good) 14%,transparent)}.tbp .nums{display:inline-flex;align-items:center;gap:2px}.hd-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.hd-btn{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:700}.hd-btn small{font-weight:400;font-size:10px;color:var(--muted)}.hd-btn.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}.hd-btn.on small{color:var(--surface);opacity:.8}.hd-top{font-weight:800;color:var(--good)}.hd-t{width:100%;border-collapse:collapse;font-size:14px}.hd-t th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.hd-t th:first-child{text-align:left}.hd-t td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}.hd-t td.n{text-align:right;font-family:var(--f-num)}
 .man-badge{font-size:12px;font-weight:800;color:#fff;background:var(--ana);border-radius:999px;padding:1px 9px}
 .tag-stack{display:flex;flex-wrap:wrap;gap:4px 6px;flex-basis:100%}.tag-stack .brk{flex-basis:100%;height:0}
 .cancel-tag{font-size:12px;font-weight:700;color:#b42318;background:#fdecea;border-radius:999px;padding:1px 8px}
@@ -2124,6 +2124,21 @@ function headHtml(r,a){
     ${byW.map(b=>tbl(b.waku)).join('')}
     <p class="hint">11/12〜27の1,992レースで答え合わせ：40%台まではほぼ見込みどおり。50%を超える2着率は出しすぎだったので、実際の率に合わせて縮めています。ボタンは枠番の順、下の％はAIの1着率。</p></div>`;
 }
+// 12/4 殿：先頭艇別の下に、イン飛び（1号艇が1着を逃す）の目を発生確率の高い順に、締切前オッズと並べて出す。
+// 18点（12/4 殿「18点お願い」。上から12点が特別戦予想・穴予想（AI）が12/5から買う形と同じ並び）。上から順に買ったときの確率の合計と合成オッズも出す
+function tobiTopHtml(r,a){
+  if(!a||!a.combos||!a.combos.length)return '';
+  const cs=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi).slice(0,18);if(!cs.length)return '';
+  const od=ODDS.date===dateSel?oddsOf(r):null,res=resultOf(r);
+  const pT=a.combos.reduce((t,c)=>t+(c.k[0]!=='1'?c.pAi:0),0);
+  let cp=0,ci=0,ok=true;
+  const rows=cs.map((c,i)=>{const o=od&&od.o[c.k];cp+=c.pAi;if(o)ci+=1/o;else ok=false;const m=ok&&ci?1/ci:null;
+    return `<tr${res&&res.order===c.k?' class="tb-hit"':''}${i===11&&cs.length>12?' data-cut="1"':''}><td class="n">${i+1}</td><td><span class="nums">${comboHtml(c.k)}</span></td><td class="n"><b>${pct(c.pAi)}</b></td><td class="n">${o?o:'-'}</td><td class="n">${pct(cp)}</td><td class="n${m!=null&&m>=5?' hd-top':''}">${m!=null?m.toFixed(1)+'倍':'-'}</td></tr>`;}).join('');
+  return `<div class="panel tbp"><h3>イン飛びの発生確率が高い買い目</h3>
+    <p class="sub">1号艇が1着を逃したときの目を、AIの発生確率が高い順に18点（1号艇が1着を逃す確率 ${pct(pT)}）。オッズは${od?od.kind:'まだありません（締切15分前ごろから）'}。</p>
+    <div class="tablebox"><table class="hd-t"><thead><tr><th>順</th><th>買い目</th><th>確率</th><th>オッズ</th><th>累計</th><th>合成</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint">「確率」はAIの発生確率、「累計」は1番目からその行までを全部買ったときに当たる確率、「合成」はそのとき同じ払戻になるよう配分した倍率（1÷Σ(1÷オッズ)）。「合成」が「1÷累計」より高ければ、AIの見込みでは釣り合うリターンがあります。緑は5倍以上。12番目の下の線までが、特別戦予想・穴予想（AI）が買う12点です。</p></div>`;
+}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.hd-btn');if(!b)return;const box=b.closest('.hdp');if(!box)return;
   box.querySelectorAll('.hd-btn').forEach(x=>x.classList.toggle('on',x===b));box.querySelectorAll('.hd-tbl').forEach(t=>t.hidden=t.dataset.h!==b.dataset.h);});
 function oriHtml(r,a){
@@ -2372,10 +2387,11 @@ function renderSelf(){
   el.innerHTML=`<div style="display:grid;gap:18px">
     ${summaryHtml(r,a,res)}
     ${windKmHtml(r.before,r.jcd,r.venue||VENUES[r.jcd])}
-    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],['s-head','先頭艇別'],['s-ori','オリ展'],['s-tenkai','展開']])}
+    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],['s-head','先頭艇別'],['s-tobi','イン飛び'],['s-ori','オリ展'],['s-tenkai','展開']])}
     <div id="s-course">${courseHtml(r,a)}</div>
     <div id="s-ashi">${ashiHtml(r,a)}</div>
     <div id="s-head">${headHtml(r,a)}</div>
+    <div id="s-tobi">${tobiTopHtml(r,a)}</div>
     <div id="s-ori">${oriHtml(r,a)}</div>
     <div id="s-tenkai">${tenkaiHtml(r,a)}</div>
     <div class="comment">
@@ -2386,10 +2402,11 @@ function renderSelf(){
   el.querySelectorAll('.pl-link').forEach(x=>x.addEventListener('click',()=>openPlayer(x.dataset.t)));
   el.querySelectorAll('.jump a').forEach(a=>{const t=document.getElementById(a.dataset.jump);if(!t||!t.textContent.trim())a.remove();});
   $('#ask').addEventListener('click',()=>copyForClaude(r,a));
+  if(ODDS.date!==dateSel){const id=r.id;loadOdds().then(()=>{if(view==='self'&&cur()&&cur().id===id)renderSelf();});}
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='160';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='161';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
