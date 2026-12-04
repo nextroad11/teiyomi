@@ -5,7 +5,7 @@
 //   平文の学習結果ディレクトリには model.json / stats.json を置く（GitHub Actions で合言葉を使って復号したもの）
 //   通知済みのレースは <data>/alerts/YYYYMMDD.json に残し、同じレースで二度送らない。
 // 環境変数: NTFY_TOPIC（未設定なら通知せず、出すはずだった内容を表示するだけ）
-//           NTFY_TOPIC_KIN（金城さん専用。特別戦アラートだけ送る）
+//           NTFY_TOPIC_KIN（金城さん専用。特別戦アラートと、12/5〜の買い目通知を送る）
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -169,6 +169,43 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
     fs.writeFileSync(sentFile, JSON.stringify(sent));
     console.log(`特別戦アラート ${k}件`);
   } catch (e) { console.log('特別戦アラートでエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
+
+  // ---- 買い目の通知（12/4 殿「AIの穴予想と特別戦予想の通知を明日から二人に届くように」）：12/5〜
+  //      締切前オッズで「買う」判定（イン飛び12点・合成5倍以上）になったら、殿・金城さんの両方へ1回だけ送る。見送りは送らない
+  try {
+    if (today >= (process.env.BUY_FROM || '20261205')) {
+      sent.buy = sent.buy || [];
+      ctx.__today = today;
+      await vm.runInContext('(async()=>{dateSel=__today;races=__races;ODDS={date:null,races:{}};await loadOdds();})()', ctx);
+      let k = 0;
+      for (const r of races) {
+        if (r.cancel || !r.deadline) continue;
+        const [h, m] = r.deadline.split(':').map(Number);
+        if (!process.env.ALERT_TEST && (r.result || h * 60 + m < nowMin)) continue;
+        ctx.__r = r;
+        const xs = vm.runInContext(`(()=>{let a=null;try{a=analyze(__r);}catch(e){}if(!a)return [];const out=[];
+          try{const X=aiAnaForm(__r,a);if(X&&X.f)out.push({kind:'ana',lab:'穴予想（AI）',keys:X.f.keys,od:X.od.kind,o:X.f.keys.map(k=>X.od.o[k])});}catch(e){}
+          try{const F=personForms('kin',a,__r);if(F&&F.a&&F.a.kin2)out.push({kind:'toku',lab:'特別戦予想',keys:F.a.keys,od:F.od.kind,o:F.a.keys.map(k=>F.od.o[k])});}catch(e){}
+          return out;})()`, ctx);
+        for (const x of xs) {
+          const key = r.id + '#' + x.kind;
+          if (sent.buy.includes(key)) continue;
+          const mult = 1 / x.o.reduce((t, v) => t + 1 / v, 0);
+          const title = `🎯 ${x.lab} ${r.venue}${r.rno}R 買い（締切${r.deadline}）`;
+          const body = [
+            `イン飛び${x.keys.length}点・1点1,000円（計${(x.keys.length * 1000).toLocaleString()}円）・合成${mult.toFixed(1)}倍`,
+            x.keys.map((q, i) => `${q}（${x.o[i]}倍）`).join('、'),
+            `オッズは${x.od}`,
+          ].join('\n');
+          const ok = await notify(title, body, 'dart,speedboat');
+          try { await notify(title, body, 'dart,speedboat', 'NTFY_TOPIC_KIN'); } catch (e) {}
+          if (ok) { sent.buy.push(key); k++; }
+        }
+      }
+      fs.writeFileSync(sentFile, JSON.stringify(sent));
+      console.log(`買い目の通知 ${k}件`);
+    }
+  } catch (e) { console.log('買い目の通知でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
 
   // ---- B級ウォッチ「勝負候補」：今節の足の評価S・Aの B級選手が出走し、展示後・公式オッズで
   //      その選手を1着か2着に置いた3連単に期待値の基準を満たす組があり、2着以内の確率が20%以上のとき
