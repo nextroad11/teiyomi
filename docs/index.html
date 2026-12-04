@@ -745,7 +745,8 @@ const PERSONS={
             {d:'11/25',t:'「見込み15%に届く一番少ない点数」のルールはやめる（三国9Rで、点数を減らすために2-3-4が抜け、見込みの低い2-4-5・2-5-4が残った）→ 12点以内で全部の目が60倍以上のうち、AIの的中見込みが一番高いフォーメーション（1着はどの艇でも）'}]},
 };
 let ODDS={date:null,races:{}};
-async function loadOdds(){if(ODDS.date===dateSel)return;try{const d=await fetchJSON('odds/'+dateSel+'.json');ODDS={date:dateSel,races:d.races||{}};}catch(_){ODDS={date:dateSel,races:{}};}}
+// 12/4 殿：オッズはその日を最初に開いたときだけ読んでいた → 30秒ごとの読み直し（loadDay）で一緒に読み直す。読めなかったときは手元のオッズを残す
+async function loadOdds(force){if(ODDS.date===dateSel&&!force)return;const d0=dateSel;try{const d=await fetchJSON('odds/'+d0+'.json');if(dateSel===d0)ODDS={date:d0,races:d.races||{}};}catch(_){if(ODDS.date!==d0&&dateSel===d0)ODDS={date:d0,races:{}};}}
 function oddsOf(r){const e=ODDS.races[r.id]||{};if(e.pre&&e.pre.o)return {o:e.pre.o,kind:`締切前（${e.pre.at.slice(11,16)}時点）`};if(e.final&&e.final.o)return {o:e.final.o,kind:'確定'};return null;}
 function stakesOf(keys,odds,need=0){ // どの目が当たっても同じくらい戻るように100円単位で配分。100円単位の端数で need 倍を割らないよう、必要なら全体を大きくする
   const mx=Math.max(...keys.map(k=>odds[k]));let out=null;
@@ -1330,7 +1331,7 @@ async function loadDay(){
   const note=$('#loadnote');
   if(!dateSel){races=[];note.textContent='';renderAll();return;}
   // 共有の買い目・B級ウォッチ・その日のレースは同時に読む
-  const [sh,bw,day]=await Promise.allSettled([fetchEnc('picks/'+dateSel+'.json'),fetchEnc('bwatch/'+dateSel+'.json'),fetchJSON(dateSel+'.json')]);
+  const [sh,bw,day]=await Promise.allSettled([fetchEnc('picks/'+dateSel+'.json'),fetchEnc('bwatch/'+dateSel+'.json'),fetchJSON(dateSel+'.json'),ODDS.date===dateSel?loadOdds(true):null]);
   SHARED=sh.status==='fulfilled'?(sh.value.races||{}):{};
   BW=bw.status==='fulfilled'?bw.value:null;
   try{if(day.status!=='fulfilled')throw day.reason;const d=day.value;races=d.races||[];
@@ -2388,7 +2389,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='159';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='160';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
