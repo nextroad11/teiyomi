@@ -22,6 +22,7 @@
   const DEFAULT = {
     version: 0, fitted: false, a: 1.0, b: 0.0,
     minOdds: 50,        // 目標オッズ（原則50倍以上）
+    maxOdds: 0,         // 12/6 オッズの上限（0＝なし）。校正後も高配当の確率が高すぎるので、先の期間（12/6〜）で200倍までを試す
     ev: 1.3,            // 1点ごとの期待値（校正した確率×オッズ）の基準
     maxPts: 12,         // 点数の上限（固定ではない。条件を満たす目がそれより少なければ少ない点数）
     minHit: 0.0,        // 選んだ目の合計の確率（的中見込み）の下限
@@ -149,6 +150,7 @@
     cand.forEach(c => {
       if (!c.o) c.why = 'オッズなし';
       else if (c.o < P.minOdds) c.why = c.ev >= P.ev ? `${P.minOdds}倍未満（期待値${c.ev.toFixed(2)}は足りるが目標オッズ未満）` : `${P.minOdds}倍未満・期待値${c.ev.toFixed(2)}`;
+      else if (P.maxOdds && c.o > P.maxOdds) c.why = `${P.maxOdds}倍超（高配当は校正後も確率が高すぎるので除く）`;
       else if (c.p < P.minP) c.why = `確率${pc(c.p)}（低すぎて根拠が薄い）`;
       else if (c.ev < P.ev) c.why = `期待値${c.ev.toFixed(2)}（基準${P.ev}未満）`;
       else c.ok = true;

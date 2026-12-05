@@ -15,6 +15,8 @@ const ANA2 = require('../docs/ana2.js');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const DATA = arg('data', 'data'), DOCS = arg('docs', 'docs'), SPLIT = arg('split', '20261127');
+// 12/6 先の期間（前向きの検証）：12/6〜は、12/6 0:30 に決めて固定した買い方だけで成績を取る（基準の選び直しはしない）
+const FWD = arg('fwd', '20261206');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -83,7 +85,7 @@ for (const d of dates) {
 await browser.close(); server.close();
 
 // ---------------------------------------------------------------- 集計
-const train = rows.filter(x => x.date < SPLIT), test = rows.filter(x => x.date >= SPLIT);
+const train = rows.filter(x => x.date < SPLIT), test = rows.filter(x => x.date >= SPLIT && x.date < FWD), fwd = rows.filter(x => x.date >= FWD);
 log('学習', train.length, '検証', test.length);
 const prep = x => { if (!x.__ai) { x.__ai = ANA2.aiArray(x.inp.ai); x.__mk = ANA2.marketProbs(x.inp.odds); x.__win = ANA2.IDX[x.res.order]; } return x; };
 const samples = list => list.map(prep).filter(x => x.__mk && x.__win != null).map(x => ({ ai: x.__ai, mk: x.__mk, win: x.__win }));
@@ -185,6 +187,11 @@ const methods = {
   ikeCalB: { name: `池予想の穴×校正（今の形のまま・目安${IKB.best.t}以上だけ）`, train: strip(metrics(train.length, ikeCalB(train, FIT, IKB.best.t))), test: strip(metrics(test.length, ikeCalB(test, FIT, IKB.best.t))), grid: IKB.grid },
   form: { name: '既存：予想タブの穴フォーメーション（見込み10%の最少点数、平均約3点）', train: strip(metrics(train.length, oldBets(train, 'o3'))), test: strip(metrics(test.length, oldBets(test, 'o3'))) },
 };
+// 12/6 先の期間（12/6〜）：前もって決めた4つだけを比べる。どれも基準は学習期間（11/12〜26）で決めたまま固定
+//  ike＝今の池予想の穴／new＝新・穴／new200＝新・穴で200倍を超える目を除く（12/6に決めた唯一の追加の候補）／ikeCalB は学習期間で線を選べなかったので外す
+const CFG200 = { ...CFG, maxOdds: 200 };
+methods.new200 = { name: '新・穴（200倍を超える目を除く・12/6〜の先の期間で確かめる）', train: strip(metrics(train.length, newBets(train, CFG200))), test: strip(metrics(test.length, newBets(test, CFG200))) };
+for (const [k, fn] of [['ike', l => oldBets(l, 'o1')], ['new', l => newBets(l, CFG)], ['new200', l => newBets(l, CFG200)], ['aiana', l => oldBets(l, 'o2')], ['form', l => oldBets(l, 'o3')]]) methods[k].fwd = strip(metrics(fwd.length, fn(fwd)));
 // 点数を増やした・減らした場合（ほかの基準は同じ）
 const ptsCompare = [3, 5, 8, 12, 20, 30].map(maxPts => { const c = { ...CFG, maxPts }; const T = metrics(train.length, newBets(train, c)), V = metrics(test.length, newBets(test, c)); return { maxPts, train: { bets: T.bets, hits: T.hits, roi: T.roi, profit: T.profit, avgPts: T.avgPts }, test: { bets: V.bets, hits: V.hits, roi: V.roi, profit: V.profit, avgPts: V.avgPts } }; });
 // 期待値の基準を変えた場合（検証期間・参考）
@@ -219,6 +226,7 @@ const bt = {
   generatedAt: new Date().toISOString(),
   train: { from: fmt(train[0]?.date || SPLIT), to: fmt(train[train.length - 1]?.date || SPLIT), races: train.length },
   test: { from: fmt(test[0]?.date || SPLIT), to: fmt(test[test.length - 1]?.date || SPLIT), races: test.length },
+  fwd: { from: fmt(FWD), to: fwd.length ? fmt(fwd[fwd.length - 1].date) : '-', races: fwd.length, days: new Set(fwd.map(x => x.date)).size },
   versions, fitTrain: FIT, fitAll: FIT_ALL, chosen: { ev: CFG.ev, maxPts: CFG.maxPts, minHit: CFG.minHit, minOdds: CFG.minOdds, trainOk }, grid: grid.slice(0, 15),
   methods, ptsCompare, evCompare, calibration: calTest,
   testBets: newBets(test, CFG).map(b => ({ id: b.id, keys: Object.keys(b.st), tot: b.tot, hitP: +b.hitP.toFixed(4), order: b.res.order, payout: b.res.payout, ret: (b.st[b.res.order] || 0) * b.res.payout / 100 })),
