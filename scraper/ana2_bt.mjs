@@ -146,12 +146,43 @@ const CFG = { ...base, ev: pick.ev, maxPts: pick.maxPts, minHit: pick.minHit };
 const trainOk = pick.score >= 1.0;   // 学習期間の前半・後半とも100%を超える基準があったか
 log('選んだ基準（学習期間）', pick);
 
+// ---------------------------------------------------------------- 12/6 池予想の穴 × 校正した確率
+// 池予想の穴の組み方（当たれば5〜15倍・6点以内・1着1〜2艇／2着・3着1〜5艇のフォーメーション）はそのまま、確率だけ校正したものに替える
+//  A：校正した確率で期待値の目安（見込み×当たったときの倍率）が一番高い形を選び直し、目安 t 以上だけ買う
+//  B：今の池予想の穴が選んだ形のまま、校正した確率で目安を計算し直して t 以上だけ買う（ふるいとして使う）
+// t は学習期間だけで決める（前半・後半の悪いほうの回収率が一番高いもの）
+const FORMS = (() => { const subs = (mn, mx) => { const out = []; for (let m = 1; m < 64; m++) { const x = [0, 1, 2, 3, 4, 5].filter(i => m >> i & 1); if (x.length >= mn && x.length <= mx) out.push(x); } return out; };
+  const seen = new Set(), L = []; for (const F1 of subs(1, 2)) for (const F2 of subs(1, 5)) for (const F3 of subs(1, 5)) { const ks = []; for (const x of F1) for (const y of F2) for (const z of F3) if (x !== y && y !== z && x !== z) ks.push(`${x + 1}-${y + 1}-${z + 1}`);
+    if (!ks.length || ks.length > 6) continue; const key = ks.slice().sort().join(','); if (seen.has(key)) continue; seen.add(key); L.push(ks); } return L; })();
+const calOf = (x, fit) => { prep(x); return x.__mk ? ANA2.blend(x.__ai, x.__mk, fit.a, fit.b) : null; };
+function ikeCalA(list, fit, t) {
+  const out = [];
+  for (const x of list) { const cal = calOf(x, fit); if (!cal) continue; const o = x.inp.odds; let bb = null;
+    for (const ks of FORMS) { let p = 0, inv = 0, ok = true; for (const k of ks) { const v = o[k]; if (!v) { ok = false; break; } p += cal[ANA2.IDX[k]]; inv += 1 / v; } if (!ok) continue;
+      const mult = 1 / inv; if (mult < 5 || mult > 15) continue; const ev = p * mult; if (!bb || ev > bb.ev) bb = { ks, ev }; }
+    if (!bb || bb.ev < t) continue; const S = evenSplit(bb.ks, o); out.push({ date: x.date, id: x.id, jcd: x.jcd, st: S.st, tot: S.tot, n: bb.ks.length, odds: o, res: x.res, ev: bb.ev }); }
+  return out;
+}
+function ikeCalB(list, fit, t) {
+  const out = [];
+  for (const x of list) { const f = x.o1; if (!f) continue; const cal = calOf(x, fit); if (!cal) continue; const o = x.inp.odds;
+    if (!f.keys.every(k => o[k])) continue; const p = f.keys.reduce((s, k) => s + cal[ANA2.IDX[k]], 0), mult = 1 / f.keys.reduce((s, k) => s + 1 / o[k], 0), ev = p * mult;
+    if (ev < t) continue; out.push({ date: x.date, id: x.id, jcd: x.jcd, st: f.st, tot: f.tot, n: f.keys.length, odds: o, res: x.res, ev }); }
+  return out;
+}
+const pickT = fn => { const g = [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.5].map(t => { const A = metrics(trA.length, fn(trA, FIT, t)), Bm = metrics(trB.length, fn(trB, FIT, t)), T = metrics(train.length, fn(train, FIT, t)), V = metrics(test.length, fn(test, FIT, t));
+  return { t, score: (A.bets >= 10 && Bm.bets >= 10) ? Math.min(A.roi, Bm.roi) : -1, trA: [A.bets, A.hits, +A.roi.toFixed(3)], trB: [Bm.bets, Bm.hits, +Bm.roi.toFixed(3)], train: [T.bets, T.hits, +T.roi.toFixed(3)], test: [V.bets, V.hits, +V.roi.toFixed(3), Math.round(V.profit)] }; });
+  const best = g.slice().sort((x, y) => y.score - x.score || x.t - y.t)[0]; return { best, grid: g }; };
+const IKA = pickT(ikeCalA), IKB = pickT(ikeCalB);
+log('池×校正A', IKA.best, '池×校正B', IKB.best);
 // ---------------------------------------------------------------- 検証期間の成績（ここで初めて検証期間を見る）
 const strip = m => { const { daily, ...rest } = m; return { ...rest, daily }; };
 const methods = {
   new: { name: '新・穴（検証中）', train: strip(metrics(train.length, newBets(train, CFG))), test: strip(metrics(test.length, newBets(test, CFG))) },
   ike: { name: '既存：池予想の穴（5〜15倍・6点以内・目安3.0）', train: strip(metrics(train.length, oldBets(train, 'o1'))), test: strip(metrics(test.length, oldBets(test, 'o1'))) },
   aiana: { name: '既存：穴予想AI（全部100倍以上・6点以内、全レースに当てはめ）', train: strip(metrics(train.length, oldBets(train, 'o2'))), test: strip(metrics(test.length, oldBets(test, 'o2'))) },
+  ikeCalA: { name: `池予想の穴×校正（形を選び直す・目安${IKA.best.t}以上）`, train: strip(metrics(train.length, ikeCalA(train, FIT, IKA.best.t))), test: strip(metrics(test.length, ikeCalA(test, FIT, IKA.best.t))), grid: IKA.grid },
+  ikeCalB: { name: `池予想の穴×校正（今の形のまま・目安${IKB.best.t}以上だけ）`, train: strip(metrics(train.length, ikeCalB(train, FIT, IKB.best.t))), test: strip(metrics(test.length, ikeCalB(test, FIT, IKB.best.t))), grid: IKB.grid },
   form: { name: '既存：予想タブの穴フォーメーション（見込み10%の最少点数、平均約3点）', train: strip(metrics(train.length, oldBets(train, 'o3'))), test: strip(metrics(test.length, oldBets(test, 'o3'))) },
 };
 // 点数を増やした・減らした場合（ほかの基準は同じ）
