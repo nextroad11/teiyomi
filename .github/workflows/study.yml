@@ -1,5 +1,6 @@
 # 集計用（本番とは関係なし）。study-* ブランチに push したときだけ動く。
-# 学習結果を合言葉で開いて集計し、結果は Claude の作業環境の公開鍵で封をしてから成果物として置く（平文は残さない）。
+# 学習結果を合言葉で開いて集計し、結果は study/pub.txt の公開鍵（集計のたびに Claude の作業環境で作り直す）で封をしてログに出す（平文は残さない）。
+# 対象の日付は study/dates.txt（空白区切り）。
 name: study
 on:
   push:
@@ -25,9 +26,8 @@ jobs:
           mkdir -p /tmp/plain /tmp/out
           python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
           python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
-          D=""; for d in $(seq 20261112 20261130) $(seq 20261201 20261204); do D="$D $d"; done
+          D=$(cat study/dates.txt)
           node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D
-          echo "604749827f8e0161166233848fb9c948676cf55c27bc679d260bdbbb9f511b40" > /tmp/study_pub.txt
-          python scraper/crypt.py seal /tmp/study_pub.txt /tmp/out/rows.json sealed/rows.sealed.json
+          python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json
           rm -rf /tmp/plain /tmp/out
           echo "SEALED_BEGIN"; base64 -w 3000 sealed/rows.sealed.json; echo "SEALED_END"
