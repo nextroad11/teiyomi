@@ -1,0 +1,41 @@
+name: 穴（検証中）のバックテスト
+# 12/5 指示書「穴レース予想エンジン全面改修」。ana2 ブランチだけで動く（本番の main・data は変えない）。
+# 鍵のかかったAIの重みを各日の0時より前の版で使い、合計の成績だけを docs/ana2_backtest.json に書き出す
+on:
+  push:
+    branches: [ana2]
+    paths: ["scraper/ana2_bt.mjs", "docs/ana2.js", "docs/index.html", ".github/workflows/ana2.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ana2-bt
+  cancel-in-progress: true
+jobs:
+  bt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: data, path: data }
+      - name: data の履歴（AIの重みの古い版を取り出すため。中身は必要な分だけ）
+        run: git -C data fetch -q --filter=blob:none --shallow-since=2026-11-08 origin data && git -C data log --oneline -1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q cryptography
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: npm i --no-save -q playwright@1.47.2 && npx playwright install --with-deps chromium
+      - name: バックテスト
+        env:
+          APP_PASS: ${{ secrets.APP_PASS }}
+        run: node scraper/ana2_bt.mjs --data data --docs docs --split 20261127
+      - name: 結果を保存（ana2 ブランチ）
+        run: |
+          git config user.name "teiyomi-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ana2_backtest.json docs/ana2_model.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "穴（検証中）バックテスト結果 [skip ci]"
+          for i in 1 2 3; do git push -q && exit 0; git pull -q --rebase; done

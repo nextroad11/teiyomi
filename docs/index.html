@@ -352,6 +352,15 @@ table.rec{border-collapse:collapse;width:100%;min-width:560px;font-variant-numer
 .wind-km{margin:0;font-size:13px;background:var(--sunk);border-radius:10px;padding:8px 12px}.wind-km b.up{color:var(--ana)}.wind-km b.down{color:#1c7ed6}.wind-km small{display:block;color:var(--muted);font-size:11px}
 .card-title small{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
 
+/* ---- 穴（検証中） */
+.a2-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0}
+.a2-kpi>div{background:var(--bg);border-radius:10px;padding:8px 10px}.a2-kpi small{display:block;font-size:11px;color:var(--muted)}.a2-kpi b{font:700 18px var(--f-num)}
+.a2-bet{border:2px solid var(--ana)}.a2-nobet{border:2px dashed var(--line)}
+.a2-tbl{width:100%;border-collapse:collapse;font-size:13px}.a2-tbl th,.a2-tbl td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.a2-tbl th:first-child,.a2-tbl td:first-child{text-align:left}
+.a2-tbl tr.ok td{background:color-mix(in srgb,var(--ana) 9%,transparent)}.a2-tbl td.why{text-align:left;font-size:11px;color:var(--muted)}
+.a2-sc{border-top:1px solid var(--line);padding:8px 0}.a2-sc:first-of-type{border-top:0}.a2-sc ul{margin:2px 0 0;padding-left:1.1em;font-size:13px}
+.a2-warn{border-left:4px solid var(--ana);padding:6px 10px;background:color-mix(in srgb,var(--ana) 8%,transparent);border-radius:6px;font-size:13px;margin:6px 0}
+.a2-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}.a2-list li{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}.a2-list button{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline}
 /* ---- 穴レース */
 .ana-card{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;color:inherit;font:inherit;width:100%;cursor:pointer;min-width:0}
 .panel.shobu{border:2px solid #c92a2a;background:color-mix(in srgb,#c92a2a 5%,var(--surface))}
@@ -401,6 +410,7 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
     <button role="tab" id="tab-table" aria-selected="false" data-view="table" hidden>出走表</button><!-- 12/1 殿：出走表・B級ウォッチのページはなくす（データは今節ST・前日までの足で使うので読み込みは残す） -->
     <button role="tab" id="tab-self" aria-selected="false" data-view="self">自分で予想</button>
     <button role="tab" id="tab-tobu" aria-selected="false" data-view="tobu">穴レース</button>
+    <button role="tab" id="tab-ana2" aria-selected="false" data-view="ana2">穴（検証中）</button>
     <button role="tab" id="tab-toku" aria-selected="false" data-view="toku">特別戦</button>
     <button role="tab" id="tab-bw" aria-selected="false" data-view="bw" hidden>B級ウォッチ</button>
     <button role="tab" id="tab-man" aria-selected="false" data-view="man">万舟</button>
@@ -425,6 +435,7 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
   <section id="v-kin" hidden></section>
   <section id="v-ike" hidden></section>
   <section id="v-tobu" hidden></section>
+  <section id="v-ana2" hidden></section>
   <section id="v-toku" hidden></section>
   <section id="v-bw" hidden></section>
   <section id="v-man" hidden></section>
@@ -436,6 +447,7 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
 </main>
 <div class="toast" id="toast" hidden></div>
 
+<script src="ana2.js?v=1"></script>
 <script>
 /* ============ 設定 ============ */
 const DATA_BASE='https://raw.githubusercontent.com/nextroad11/teiyomi/data/';
@@ -1299,7 +1311,7 @@ let picks=LS.get('picks',{}), exMan=LS.get('ex',{}), resMan=LS.get('res',{}), hi
 
 /* ============ 状態とデータ ============ */
 let dates=[], dateSel=null, races=[], jcdSel=null, raceId=null, view=LS.get('view','yoso');
-if(!['yoso','kin','ike','self','tobu','toku','man','pl','rec'].includes(view))view='yoso';
+if(!['yoso','kin','ike','self','tobu','ana2','toku','man','pl','rec'].includes(view))view='yoso';
 const calc={mode:'form',sel:[new Set([1]),new Set([2,3]),new Set([2,3,4])],stake:100};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1385,10 +1397,89 @@ function renderChips(){
     return `<button class="chip" aria-pressed="${r.id===raceId}" data-id="${esc(r.id)}"><b>${r.rno}R</b><span><span class="dot" style="background:${lv[1]}"></span>${esc(r.deadline||'')} ${res?'確定':(r.before&&r.before.complete?'展示済':lv[0])}</span></button>`}).join('');
 }
 const cur=()=>races.find(r=>r.id===raceId)||null;
+// ===== 穴（検証中）12/5 指示書「穴レース予想エンジン全面改修」 =====
+// 新しいエンジンは docs/ana2.js。設定（校正の重み・基準）は docs/ana2_model.json、検証結果は docs/ana2_backtest.json（どちらもバックテストで作る）。
+// シミュレーションのみ：実際には買わない・自動投票はしない。池予想・金予想・今の穴の予想は変えない。
+let ANA2CFG=null,ANA2BT=null,ANA2LOAD=null;
+function ana2Load(){if(!ANA2LOAD)ANA2LOAD=Promise.allSettled([fetch('ana2_model.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null),fetch('ana2_backtest.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null)]).then(([m,b])=>{ANA2CFG=m.value||null;ANA2BT=b.value||null;});return ANA2LOAD;}
+// バックテスト（scraper/ana2_bt.mjs）もこの関数で入力を作る（画面と同じ入力になるように）
+function ana2Input(r,a,o,oAt){
+  const ex=a.boats.filter(b=>b.exTime!=null).map(b=>b.exTime).sort((x,y)=>x-y);
+  const deadlineAt=r.deadline?`${r.date.slice(0,4)}-${r.date.slice(4,6)}-${r.date.slice(6,8)}T${r.deadline}:00+09:00`:null;
+  const bf=r.before||{};
+  return {id:r.id,jcd:r.jcd,hasEx:!!a.hasEx,late:!!r.lateCard,deadlineAt,oddsAt:oAt||null,odds:o||null,
+    wind:bf.windSpeed!=null?{speed:num(bf.windSpeed),text:bf.windText||''}:null,wave:num(bf.wave),
+    ai:Object.fromEntries(a.combos.map(c=>[c.k,c.pAi])),
+    boats:a.boats.map(b=>({waku:b.waku,course:b.course,name:b.name,cls:b.cls,st:num(b.st),exTime:b.exTime??null,exRank:b.exTime!=null?ex.indexOf(b.exTime)+1:null,f:num(b.f)||0,footGrade:b.footGrade||null,tags:b.tags||[]}))};}
+function ana2Of(r){
+  const a=A(r);if(!a)return null;const e=ODDS.races[r.id]||{};const pre=e.pre&&e.pre.o?e.pre:null;
+  return {a,x:ANA2.analyze(ana2Input(r,a,pre?pre.o:null,pre?pre.at:null),ANA2CFG||{}),pre};}
+function renderAna2(){
+  const el=$('#v-ana2');
+  if(typeof ANA2==='undefined'){el.innerHTML='<div class="empty">エンジン（ana2.js）を読み込めませんでした。</div>';return;}
+  if(!ANA2LOAD){ana2Load().then(()=>{if(view==='ana2')renderAna2();});}
+  if(ODDS.date!==dateSel){loadOdds().then(()=>{if(view==='ana2')renderAna2();});}
+  const cfg={...ANA2.DEFAULT,...(ANA2CFG||{})};
+  const head=`<div class="panel"><h3><span class="mark" style="background:var(--ana)">検証中</span>穴（検証中）・シミュレーションのみ</h3>
+    <p class="sub">実際には買いません（自動投票もしません）。AIの確率を締切前オッズで校正し、3連単120通りから「${cfg.minOdds}倍以上・期待値${cfg.ev}以上」の目を確率の高い順に最大${cfg.maxPts}点まで選びます。点数は決めていません。根拠が足りないときは NO BET。1レースの上限${cfg.budget.toLocaleString()}円（負けても増やしません）。</p>
+    ${ANA2CFG&&ANA2CFG.fitted?`<p class="sub">校正：AI×${ANA2CFG.a}・人気×${ANA2CFG.b}（${esc(ANA2CFG.fittedOn||'')}のレースで決定）</p>`:'<div class="a2-warn">まだ校正していません（バックテスト前）。表示は参考で、すべて信頼度が下がります。</div>'}
+    ${ANA2BT&&ANA2BT.summary?`<p class="sub">${esc(ANA2BT.summary)}</p>`:''}</div>`;
+  if(!races.length){el.innerHTML=head+emptyState();return;}
+  // その日の判定の一覧（オッズがあるレースだけ）
+  const day=races.map(r=>{const z=ana2Of(r);return z&&z.pre?{r,...z}:null;}).filter(Boolean);
+  const bets=day.filter(z=>z.x.bet);let st=0,ret=0,done=0,hit=0;
+  bets.forEach(z=>{const res=resultOf(z.r);if(!res||!res.order)return;done++;st+=z.x.bet.tot;const s=z.x.bet.st[res.order];if(s){hit++;ret+=s*(res.payout||0)/100;}});
+  const list=`<div class="panel"><h3>今日の判定（${fmtDate(dateSel)}）</h3>
+    <div class="a2-kpi"><div><small>オッズの出たレース</small><b>${day.length}</b></div><div><small>買う判定</small><b>${bets.length}</b></div><div><small>NO BET</small><b>${day.length-bets.length}</b></div>
+    <div><small>結果が出た分（仮想）</small><b>${hit}/${done}</b></div><div><small>収支（仮想）</small><b>${done?(ret-st>=0?'+':'')+Math.round(ret-st).toLocaleString():'-'}</b></div></div>
+    ${bets.length?`<ul class="a2-list">${bets.sort((x,y)=>(x.r.deadline||'').localeCompare(y.r.deadline||'')).map(z=>{const res=resultOf(z.r),h=res&&res.order&&z.x.bet.st[res.order];return `<li><button data-a2="${z.r.id}">${esc(VENUES[z.r.jcd])}${z.r.rno}R</button> ${z.r.deadline||''}・${z.x.bet.keys.length}点・見込み${pct(z.x.bet.hitP)}${res&&res.order?` → ${res.order} ${h?`<b class="fg-up">的中 ${Math.round(h*res.payout/100).toLocaleString()}円</b>`:'はずれ'}`:''}</li>`;}).join('')}</ul>`:'<p class="sub">今のところ、買う判定のレースはありません。</p>'}</div>`;
+  const r=cur();
+  const det=r?ana2Detail(r):'';
+  el.innerHTML=head+list+det+ana2BtHtml();
+  el.querySelectorAll('[data-a2]').forEach(b=>b.addEventListener('click',()=>{const x=races.find(q=>q.id===b.dataset.a2);if(!x)return;jcdSel=x.jcd;raceId=x.id;renderVenues();renderChips();renderView();}));
+}
+function ana2Detail(r){
+  const z=ana2Of(r);if(!z)return `<div class="empty">このレースは出走データが不完全です。</div>`;
+  const {a,x,pre}=z,res=resultOf(r);
+  const title=`${esc(VENUES[r.jcd])}${r.rno}R ${r.deadline?`（締切${r.deadline}）`:''}`;
+  const kpi=`<div class="a2-kpi"><div><small>判定</small><b>${x.bet?'買う':'NO BET'}</b></div>
+    <div><small>荒れやすさ</small><b>${x.rough?x.rough.label:'-'}</b><small>1号艇が負ける ${x.rough?pct(x.rough.notWin1):'-'}${x.rough&&x.rough.p50!=null?`・50倍以上で決まる ${pct(x.rough.p50)}`:''}</small></div>
+    <div><small>予想信頼度</small><b>${x.confidence?x.confidence.score:'-'}</b><small>${x.confidence?x.confidence.label:''}</small></div>
+    <div><small>1号艇の逃げ（1着）</small><b>${x.one?pct(x.one.win):'-'}</b><small>3着以内 ${x.one?pct(x.one.in3):'-'}</small></div></div>`;
+  const odd=pre?`<p class="sub">オッズ：締切前 ${pre.at.slice(11,16)} 取得（締切の${pre.mins!=null?pre.mins.toFixed(1):'?'}分前）</p>`:'<p class="sub">オッズ：まだありません（締切15分前から取り込みます）</p>';
+  const warn=[...(x.noBet||[]).map(t=>'NO BET：'+t),...(x.issues||[])].map(t=>`<div class="a2-warn">${esc(t)}</div>`).join('');
+  const bet=x.bet?`<div class="panel a2-bet"><h3><span class="mark" style="background:var(--ana)">買い目</span>${x.bet.keys.length}点・${x.bet.tot.toLocaleString()}円（仮想）</h3>
+      <p class="sub">的中見込み ${pct(x.bet.hitP)}・当たると購入額の ${x.bet.minRet.toFixed(1)}〜${x.bet.maxRet.toFixed(1)}倍・期待値の目安 ${x.bet.expRet.toFixed(2)}</p>
+      <ul class="combo-list">${x.bet.keys.map(k=>{const c=x.cands.find(q=>q.k===k);return `<li class="combo${res&&res.order===k?' hit':''}"><span class="nums">${comboHtml(k)}</span><span class="val">${pct(c.p)}<small>${c.o}倍・${x.bet.st[k].toLocaleString()}円・期待値${c.ev.toFixed(2)}</small>${res&&res.order===k?`<span class="hitbadge">的中</span>`:''}</span></li>`;}).join('')}</ul></div>`
+    :`<div class="panel a2-nobet"><h3>NO BET</h3>${(x.noBet||[]).map(t=>`<p class="sub">・${esc(t)}</p>`).join('')}</div>`;
+  const boats=x.boats?`<div class="panel"><h3>各艇の評価</h3><table class="a2-tbl"><tr><th>艇</th><th>1着</th><th>人気</th><th>2着内</th><th>3着内</th><th>ST</th><th>展示</th><th>足</th></tr>
+    ${x.boats.map(b=>`<tr><td>${bn(b.waku)} ${esc(b.name||'')}<small> ${esc(b.cls||'')}${b.course!==b.waku?`・${b.course}コース`:''}</small><div class="why" style="font-size:11px;color:var(--muted)">${esc([...b.plus.map(t=>'＋'+t),...b.minus.map(t=>'−'+t)].join(' '))}</div></td><td>${pct(b.win)}</td><td>${b.winMk!=null?pct(b.winMk):'-'}</td><td>${pct(b.in2)}</td><td>${pct(b.in3)}</td><td>${b.st!=null?b.st.toFixed(2):'-'}</td><td>${b.exTime!=null?b.exTime.toFixed(2)+(b.exRank?`<small>(${b.exRank})</small>`:''):'-'}</td><td>${esc(b.foot||'-')}</td></tr>`).join('')}</table>
+    <p class="sub" style="margin-top:6px">確率はAIを締切前オッズで校正したもの。「人気」はオッズから出した1着の確率。</p></div>`:'';
+  const sc=x.scenarios&&x.scenarios.length?`<div class="panel"><h3>想定展開（1着の艇ごと）</h3>${x.scenarios.map(s=>`<div class="a2-sc"><b>${bn(s.waku)} ${s.course}コースの${esc(s.kim)}　${pct(s.p)}</b>
+      ${s.basis.length?`<p class="ana-lbl">根拠</p><ul>${s.basis.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+      <p class="ana-lbl">成立条件</p><ul>${s.ok.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="ana-lbl">不成立条件</p><ul>${s.ng.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+      <p class="sub" style="margin:4px 0 0">この展開の上位：${s.tops.map(([k,p])=>`${k} ${pct(p)}`).join('・')}</p></div>`).join('')}</div>`:'';
+  const top=x.cands?x.cands.slice().sort((p,q)=>q.p-p.p):[];
+  const near=top.filter(c=>c.o&&c.o<cfgMin()&&c.ev!=null).sort((p,q)=>q.ev-p.ev).slice(0,5);
+  const cands=x.cands?`<details class="panel"><summary><b>120通りの確率と、採用・除外の理由</b><span class="sub">（押すと一覧）</span></summary>
+    <table class="a2-tbl"><tr><th>目</th><th>確率</th><th>AI</th><th>人気</th><th>オッズ</th><th>期待値</th><th>理由</th></tr>
+    ${top.map(c=>`<tr class="${c.ok||(x.pick||[]).includes(c.k)?'ok':''}"><td>${c.k}</td><td>${pct(c.p)}</td><td>${pct(c.pAi)}</td><td>${c.pMk!=null?pct(c.pMk):'-'}</td><td>${c.o??'-'}</td><td>${c.ev!=null?c.ev.toFixed(2):'-'}</td><td class="why">${(x.pick||[]).includes(c.k)?'採用':esc(c.why||'')}</td></tr>`).join('')}</table></details>`:'';
+  const nearHtml=near.length?`<div class="panel"><h3>50倍未満で期待値が高い目（参考・買わない）</h3><ul class="sub">${near.map(c=>`<li>${c.k}　${c.o}倍・確率${pct(c.p)}・期待値${c.ev.toFixed(2)}：${esc(c.why||'')}</li>`).join('')}</ul></div>`:'';
+  return `<div class="panel"><h3>${title}</h3>${kpi}${odd}${warn}</div>${bet}${sc}${boats}${nearHtml}${cands}`;
+}
+const cfgMin=()=>({...ANA2.DEFAULT,...(ANA2CFG||{})}).minOdds;
+function ana2BtHtml(){
+  const B=ANA2BT;if(!B||!B.methods)return `<div class="panel"><h3>バックテスト</h3><p class="sub">まだ結果がありません。</p></div>`;
+  const row=(nm,m)=>m?`<tr><td>${esc(nm)}</td><td>${m.bets}/${m.races}</td><td>${m.hits}</td><td>${(m.hitRate*100).toFixed(1)}%</td><td>${(m.roi*100).toFixed(0)}%</td><td>${Math.round(m.profit).toLocaleString()}</td><td>${Math.round(m.maxDD).toLocaleString()}</td><td>${m.maxLose}</td></tr>`:'';
+  return `<div class="panel"><h3>バックテスト（検証期間 ${esc(B.test.from)}〜${esc(B.test.to)}・学習に使っていない期間）</h3>
+    <table class="a2-tbl"><tr><th>方式</th><th>買った/対象</th><th>的中</th><th>的中率</th><th>回収率</th><th>純利益</th><th>最大DD</th><th>最大連敗</th></tr>
+    ${Object.entries(B.methods).map(([k,m])=>row(m.name||k,m.test)).join('')}</table>
+    <p class="sub" style="margin-top:6px">${esc(B.note||'')}</p></div>`;
+}
 function renderView(){
-  ['yoso','kin','ike','table','self','bw','tobu','toku','man','pl','rec'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});
+  ['yoso','kin','ike','table','self','bw','tobu','ana2','toku','man','pl','rec'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});
   $('#chips').hidden=view==='rec'||view==='tobu'||view==='toku'||view==='pl'||view==='bw'||view==='man';
-  if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='table')renderTable();else renderRec();
+  if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='ana2')renderAna2();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='table')renderTable();else renderRec();
 }
 const emptyState=()=>`<div class="empty"><b>この日のレースデータはまだありません。</b><br>毎朝7時ごろに、その日の全場の出走表を自動で取り込みます。</div>`;
 const WIND=['','北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
