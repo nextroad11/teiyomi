@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "fitted": true,
+ "trainOk": true,
+ "a": 0.25,
+ "b": 0.85,
+ "minOdds": 50,
+ "ev": 1,
+ "maxPts": 12,
+ "minHit": 0.06,
+ "minP": 0.002,
+ "budget": 10000,
+ "minConf": 60,
+ "oddsMaxAge": 10,
+ "fittedOn": "11/12〜12/05",
+ "generatedAt": "2026-12-05T14:59:20.377Z"
+}
