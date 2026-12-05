@@ -1,0 +1,8 @@
+{
+  "name": "teiyomi-nexus",
+  "private": true,
+  "description": "艇読みAI の NEXUS 用 問い合わせ口（読み取り専用）",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "test": "node --test test/api.test.js" }
+}

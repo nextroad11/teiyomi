@@ -1,0 +1,24 @@
+# NEXUS 用の口のテスト（nexus-api ブランチへの push で動く。本番のアプリやデータには触らない）
+name: nexus
+on:
+  push:
+    branches: ["nexus-api"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: テスト
+        run: cd nexus && npm test
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - name: 本物の学習結果で予想エンジンが動くか（件数だけ出す）
+        env:
+          APP_PASS: ${{ secrets.APP_PASS }}
+        run: node nexus/smoke.js data 20261205
