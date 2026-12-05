@@ -8,6 +8,7 @@ const TOBU_TH = 0.35;          // 1号艇が飛ぶ確率の基準（11/5〜11の
 const APP_URL = 'https://nextroad11.github.io/teiyomi/';
 
 const [dataDir, plainDir, outFile, ...dates] = process.argv.slice(2);
+const dateArg = dates[0];
 const jst = new Date(Date.now() + 9 * 3600e3);
 const today = dateArg || jst.toISOString().slice(0, 10).replace(/-/g, '');
 const nowMin = jst.getUTCHours() * 60 + jst.getUTCMinutes();
