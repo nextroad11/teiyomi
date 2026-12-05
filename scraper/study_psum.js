@@ -87,17 +87,17 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
       for(const r of races){if(r.cancel||r.lateCard)continue;const res=r.result;if(!res||!res.order||!res.payout)continue;
         let a0=null,a=null;try{a0=analyze({...r,before:null,odds:null});}catch(e){}try{a=analyze(r);}catch(e){}
         if(!a||!a.combos)continue;const isAna=ana.has(r.id);let isToku=false;try{isToku=!!a0&&tokuOK(r,a0);}catch(e){}
-        const e=ODDS.races[r.id]||{};const pre=e.pre&&e.pre.o;if(!pre)continue;
+        const e=ODDS.races[r.id]||{};const ok=(e.pre&&e.pre.o)?'pre':(e.final&&e.final.o)?'final':null;const pre=ok?e[ok].o:null;if(!pre&&!(isToku||isAna))continue;
         const cs=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi);const t12=cs.slice(0,12),t18=cs.slice(0,18);
-        if(!t18.every(c=>pre[c.k]))continue;
-        const M=X=>1/X.reduce((t,c)=>t+1/pre[c.k],0),S=X=>X.reduce((t,c)=>t+c.pAi,0);
+        const hasO=!!pre&&t18.every(c=>pre[c.k]);if(!hasO&&!(isToku||isAna))continue;
+        const M=X=>hasO?1/X.reduce((t,c)=>t+1/pre[c.k],0):null,S=X=>X.reduce((t,c)=>t+c.pAi,0);
         const hp={};for(const c of a.combos){if(c.k[0]!=='1')hp[c.k[0]]=(hp[c.k[0]]||0)+c.pAi;}const hs=Object.values(hp).sort((x,y)=>y-x);
-        const inv=Object.values(pre).reduce((t,v)=>t+1/v,0),m1=Object.entries(pre).filter(([k])=>k[0]==='1').reduce((t,[,v])=>t+1/v,0)/inv;
+        const inv=pre?Object.values(pre).reduce((t,v)=>t+1/v,0):0,m1=pre?Object.entries(pre).filter(([k])=>k[0]==='1').reduce((t,[,v])=>t+1/v,0)/inv:null;
         const b1=(r.boats||[]).find(b=>b.waku===1)||{};
         out.push({id:r.id,ana:isAna,toku:isToku,cls1:b1.cls||'',p12:S(t12),m12:M(t12),p18:S(t18),m18:M(t18),
           hit12:t12.some(c=>c.k===res.order),hit18:t18.some(c=>c.k===res.order),res:res.order,pay:res.payout,
           share:hs[0]/hs.reduce((t,v)=>t+v,0),gap:hs[0]-hs[1],lose:1-a.combos.filter(c=>c.k[0]==='1').reduce((t,c)=>t+c.pAi,0),m1,
-          preAt:e.pre.at,mins:e.pre.mins});}
+          preAt:ok==='pre'?e.pre.at:null,mins:ok==='pre'?e.pre.mins:null,oddsKind:hasO?ok:null,venue:r.venue,rno:r.rno,deadline:r.deadline,grade:r.grade,name:r.name||'',keys12:t12.map(c=>c.k),odds12:hasO?t12.map(c=>pre[c.k]):null});}
       return out;})()`, ctx);
     console.log(d, rows.length + 'R');
     out.push(...rows);
