@@ -1,0 +1,7 @@
+{
+  "name": "teiyomi",
+  "private": true,
+  "description": "艇読みAI。このファイルは NEXUS 用の問い合わせ口（nexus/）をサーバーで動かすためのもの",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node nexus/server.js", "test": "node --test nexus/test/api.test.js" }
+}
