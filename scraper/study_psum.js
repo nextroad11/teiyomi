@@ -87,7 +87,7 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
       for(const r of races){if(r.cancel||r.lateCard)continue;const res=r.result;if(!res||!res.order||!res.payout)continue;
         let a0=null,a=null;try{a0=analyze({...r,before:null,odds:null});}catch(e){}try{a=analyze(r);}catch(e){}
         if(!a||!a.combos)continue;const isAna=ana.has(r.id);let isToku=false;try{isToku=!!a0&&tokuOK(r,a0);}catch(e){}
-        if(!isAna&&!isToku)continue;const e=ODDS.races[r.id]||{};const pre=e.pre&&e.pre.o;if(!pre)continue;
+        const e=ODDS.races[r.id]||{};const pre=e.pre&&e.pre.o;if(!pre)continue;
         const cs=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi);const t12=cs.slice(0,12),t18=cs.slice(0,18);
         if(!t18.every(c=>pre[c.k]))continue;
         const M=X=>1/X.reduce((t,c)=>t+1/pre[c.k],0),S=X=>X.reduce((t,c)=>t+c.pAi,0);
