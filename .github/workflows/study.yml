@@ -30,8 +30,4 @@ jobs:
           echo "604749827f8e0161166233848fb9c948676cf55c27bc679d260bdbbb9f511b40" > /tmp/study_pub.txt
           python scraper/crypt.py seal /tmp/study_pub.txt /tmp/out/rows.json sealed/rows.sealed.json
           rm -rf /tmp/plain /tmp/out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sealed
-          path: sealed/
-          retention-days: 3
+          echo "SEALED_BEGIN"; cat sealed/rows.sealed.json; echo; echo "SEALED_END"
