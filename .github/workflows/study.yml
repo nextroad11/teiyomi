@@ -1,0 +1,37 @@
+# 集計用（本番とは関係なし）。study-* ブランチに push したときだけ動く。
+# 学習結果を合言葉で開いて集計し、結果は Claude の作業環境の公開鍵で封をしてから成果物として置く（平文は残さない）。
+name: study
+on:
+  push:
+    branches: ["study-*"]
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r scraper/requirements.txt
+      - name: 集計して封をする
+        env:
+          APP_PASS: ${{ secrets.APP_PASS }}
+        run: |
+          mkdir -p /tmp/plain /tmp/out
+          python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
+          python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
+          D=""; for d in $(seq 20261112 20261130) $(seq 20261201 20261204); do D="$D $d"; done
+          node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D
+          echo "604749827f8e0161166233848fb9c948676cf55c27bc679d260bdbbb9f511b40" > /tmp/study_pub.txt
+          python scraper/crypt.py seal /tmp/study_pub.txt /tmp/out/rows.json sealed/rows.sealed.json
+          rm -rf /tmp/plain /tmp/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed
+          path: sealed/
+          retention-days: 3
