@@ -87,9 +87,10 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
     out[d] = vm.runInContext(`(()=>{const rows=[];
       for(const r of races){if(r.cancel)continue;let a=null;try{a=A(r);}catch(e){}if(!a||!a.combos)continue;const res=resultOf(r);
         const o={id:r.id,venue:r.venue,rno:r.rno,deadline:r.deadline,res:res&&res.order||null,pay:res&&res.payout||null,one:a.combos.filter(c=>c.k[0]==='1').reduce((t,c)=>t+c.pAi,0)};
+        {const b1=(r.boats||[]).find(b=>b.waku===1)||{};o.cls1=b1.cls||'';const od=oddsOf(r);if(od&&od.o){const inv=Object.values(od.o).reduce((t,v)=>t+1/v,0);o.m1=Object.entries(od.o).filter(([k])=>k[0]==='1').reduce((t,[,v])=>t+1/v,0)/inv;o.okind=od.kind;o.odds=od.o;}}
         try{const F=personForms('ike',a,r);if(F&&F.a&&F.a.S)o.single={keys:F.a.keys,st:F.a.S.st,tot:F.a.S.tot,ev:F.a.ev,p:F.a.p};}catch(e){}
         try{const B=ikeAnaBet(r,a);if(B&&B.f&&B.f.S)o.ana={keys:B.f.keys,st:B.f.S.st,tot:B.f.S.tot,ev:B.f.ev,p:B.f.p,label:B.f.label};}catch(e){}
-        if(o.single||o.ana)rows.push(o);}
+        if(o.single||o.ana){if(o.odds){const ks=new Set([...(o.single?o.single.keys:[]),...(o.ana?o.ana.keys:[])]);o.odds=Object.fromEntries([...ks].map(k=>[k,o.odds[k]]));}rows.push(o);}}
       let rolls=[];try{rolls=rollPlans().map(R=>({c:R.c,need:R.need||null,start:R.start||null,end:R.end==null?null:R.end,done:!!R.done,legs:(R.legs||[]).map(L=>({id:L.r.id,venue:L.r.venue,rno:L.r.rno,keys:L.f.keys,stake:L.stake||null,state:L.state||null}))}));}catch(e){rolls=[{err:String(e)}];}
       return {rows,rolls};})()`, ctx);
     console.log(d, out[d].rows.length + 'R');
