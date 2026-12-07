@@ -91,8 +91,10 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
         try{const F=personForms('ike',a,r);if(F&&F.a&&F.a.S)o.single={keys:F.a.keys,st:F.a.S.st,tot:F.a.S.tot,ev:F.a.ev,p:F.a.p};}catch(e){}
         try{const B=ikeAnaBet(r,a);if(B&&B.f&&B.f.S)o.ana={keys:B.f.keys,st:B.f.S.st,tot:B.f.S.tot,ev:B.f.ev,p:B.f.p,label:B.f.label};}catch(e){}
         if(o.single||o.ana){if(o.odds){const ks=new Set([...(o.single?o.single.keys:[]),...(o.ana?o.ana.keys:[])]);o.odds=Object.fromEntries([...ks].map(k=>[k,o.odds[k]]));}rows.push(o);}}
+      const top=[];for(const r of races){if(r.cancel)continue;let a=null;try{a=A(r);}catch(e){}if(!a||!a.combos||!a.combos.length)continue;const res=resultOf(r);const od=oddsOf(r);
+        const c3=a.combos.slice(0,3);top.push({id:r.id,venue:r.venue,rno:r.rno,late:!!r.lateCard,res:res&&res.order||null,pay:res&&res.payout||null,okind:od&&od.kind||null,k:c3.map(c=>c.k),p:c3.map(c=>c.pAi),o:c3.map(c=>od&&od.o[c.k]||null)});}
       let rolls=[];try{rolls=rollPlans().map(R=>({c:R.c,need:R.need||null,start:R.start||null,end:R.end==null?null:R.end,done:!!R.done,legs:(R.legs||[]).map(L=>({id:L.r.id,venue:L.r.venue,rno:L.r.rno,keys:L.f.keys,stake:L.stake||null,state:L.state||null}))}));}catch(e){rolls=[{err:String(e)}];}
-      return {rows,rolls};})()`, ctx);
+      return {rows,rolls,top};})()`, ctx);
     console.log(d, out[d].rows.length + 'R');
   }
   fs.writeFileSync(outFile, JSON.stringify(out));
