@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: scrape
@@ -55,6 +56,7 @@ jobs:
           APP_PASS: ${{ secrets.APP_PASS }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NTFY_TOPIC_KIN: ${{ secrets.NTFY_TOPIC_KIN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd data
           git config user.name "teiyomi-bot"
@@ -100,7 +102,13 @@ jobs:
             H=$(TZ=Asia/Tokyo date +%H)
             # 日本時間 0時〜6時台は止める。1回の実行は5時間半まで（次の予約が引き継ぐ）
             if [ "$H" -lt 7 ]; then echo "本日の取得終了"; break; fi
-            if [ $(( $(date +%s) - START )) -gt 19800 ]; then echo "引き継ぎ"; break; fi
+            if [ $(( $(date +%s) - START )) -gt 19800 ]; then
+              # 予約は混雑で飛ばされることがあるので、終わる前に次の実行を自分で起こす（同じ group なので今の回が終わりしだい始まる）
+              echo "引き継ぎ"
+              gh api -X POST "repos/${{ github.repository }}/actions/workflows/scrape.yml/dispatches" -f ref=main \
+                && echo "次の実行を起こした" || echo "次の実行を起こせず（予約にまかせる）"
+              break
+            fi
             W=$(( 60 - ($(date +%s) - T) ))
             if [ $W -gt 0 ]; then sleep $W; fi
           done
