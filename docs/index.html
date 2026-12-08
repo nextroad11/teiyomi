@@ -1747,6 +1747,8 @@ function nigeForm6(a){const c1=a.combos.filter(c=>c.k[0]==='1');const m2={};c1.f
   const ks=c1.filter(c=>S.includes(c.k[2])&&S.includes(c.k[4])).sort((x,y)=>y.pAi-x.pAi).map(c=>c.k);
   return ks.length===6?{keys:ks,label:`1-${[...S].sort().join('')}-${[...S].sort().join('')}`,p:c1.filter(c=>ks.includes(c.k)).reduce((t,c)=>t+c.pAi,0)}:null;}
 function nigeSel(r,a,od){ // {ok,wait,why,b,syn}
+  // 12/8 殿：SG・G1・G2の開催は選ばない（穴レースと同じ。検証でも予選・一般 SG/G1/G2 15R 87%・それ以外 62R 114%）
+  if(!['ippan','G3','G3b'].includes(r.grade))return {ok:false,why:'SG・G1・G2'};
   const kind=raceKind(r);if(kind==='yu')return {ok:false,why:'準優・優勝戦'};const C=kind==='tk'?NIGE_SEL_TK:NIGE_SEL;
   const lose=1-a.combos.reduce((t,c)=>t+(c.k[0]==='1'?c.pAi:0),0);if(lose>C.lose)return {ok:false,why:`負ける確率${Math.round(lose*100)}%`,kind};
   const b=nigeForm6(a);if(!b)return {ok:false,why:'6点が組めない'};
@@ -1766,10 +1768,10 @@ function nigeSelHtml(){ // 逃げレースページの上に出す「選定レ�
     return `<li><a href="#" data-go="${esc(r.id)}">${esc(r.deadline||'')} ${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</a>　<b>${esc(x.X.b.label)}</b>${x.X.ok?`・合成${x.X.syn.toFixed(1)}倍`:`・<span class="sub">${esc(x.X.why)}</span>`}${res&&res.order?(x.X.ok?(h?`　<span class="hitbadge">🎯 ${esc(res.order)} ${(res.payout*NIGE_SEL.unit/100).toLocaleString()}円</span>`:`　外れ（${esc(res.order)}）`):`　<span class="sub">結果 ${esc(res.order)}</span>`):''}</li>`;};
   const list=sel=>sel.length?`<ul class="sub" style="list-style:none;padding:0;margin:6px 0;display:grid;gap:4px">${sel.map(row).join('')}</ul>`:'<p class="sub">まだ選定レースはありません。</p>';
   return `<div class="panel"><h3>選定レース（予選・一般戦、${selY.length}R）</h3>
-    <p class="sub">決まり（12/9〜・記録だけ）：予選・一般戦で、AIの負ける確率30%以下、展示が出てまくりアラートなし、1-abc-abcの6点（2着・3着ともAIの上位3艇）の合成オッズ2倍以上。1点2,000円（計12,000円）で買ったことにして記録します。</p>
+    <p class="sub">決まり（12/9〜・記録だけ）：SG・G1・G2を除く予選・一般戦で、AIの負ける確率30%以下、展示が出てまくりアラートなし、1-abc-abcの6点（2着・3着ともAIの上位3艇）の合成オッズ2倍以上。1点2,000円（計12,000円）で買ったことにして記録します。</p>
     ${list(selY)}${sum(selY)}</div>
     <div class="panel"><h3>選定レース（特別戦、${selT.length}R）</h3>
-    <p class="sub">決まり（12/9〜・記録だけ）：特選・特賞・選抜などの特別戦で、AIの負ける確率35%以下、1-abc-abcの6点の合成オッズ2.5倍以上（まくりアラートは見ない。準優・優勝戦は選ばない）。1点2,000円（計12,000円）で買ったことにして記録します。</p>
+    <p class="sub">決まり（12/9〜・記録だけ）：SG・G1・G2を除く特選・特賞・選抜などの特別戦で、AIの負ける確率35%以下、1-abc-abcの6点の合成オッズ2.5倍以上（まくりアラートは見ない。準優・優勝戦は選ばない）。1点2,000円（計12,000円）で買ったことにして記録します。</p>
     ${list(selT)}${sum(selT)}
     ${wait.length?`<details><summary class="sub">展示・オッズ待ちの候補 ${wait.length}R</summary><ul class="sub" style="list-style:none;padding:0;margin:6px 0;display:grid;gap:4px">${wait.map(row).join('')}</ul></details>`:''}</div>`;}
 // 12/8 殿：「逃げレース」ページ。AIのイン逃げ見込み（1号艇1着の確率の合計）60%以上のレースを締切順に並べ、転がし②と同じ9点（1-◯◯◯-◯◯◯◯）と、
@@ -2546,7 +2548,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='188';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='189';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
