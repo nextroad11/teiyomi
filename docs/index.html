@@ -42,6 +42,8 @@ header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bott
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{border:0;background:transparent;color:var(--muted);font:700 13px var(--f-body);padding:7px 12px;border-radius:7px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
 @media (max-width:480px){.tabs{margin-left:0;width:100%}.tabs button{padding:7px 9px;font-size:12px}}
+.tabs:has(.grp){width:100%;margin-left:0}.tabs .grp{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;flex:1 1 0;font-size:14px!important;padding:8px 4px!important;min-height:44px}.tabs .grp::after{content:'▾';font-size:9px;opacity:.6}.tabs .grp small{font-size:10px;font-weight:600;color:var(--muted)}.tabs .grp small:empty{display:none}.tabs .grp.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+.tabmenu{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 2px}.tabmenu .tm-item{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 13px var(--f-body);padding:8px 14px;border-radius:8px;cursor:pointer}.tabmenu .tm-item.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 main.wrap{padding-block:16px 48px;display:grid;gap:18px}
@@ -394,21 +396,28 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
 <body>
 <header class="top"><div class="wrap">
   <h1 class="brand">艇読みAI <small>BOATRACE ANALYZER</small></h1>
-  <nav class="tabs" role="tablist">
-    <button role="tab" id="tab-nigel" aria-selected="false" data-view="nigel">逃げレース</button><!-- 12/8 殿 -->
+  <nav class="tabs" role="tablist" aria-label="ページ">
+    <button type="button" class="grp" data-grp="g1">逃げと飛び<small></small></button>
+    <button type="button" class="grp" data-grp="g2">穴<small></small></button>
+    <button type="button" class="grp" data-grp="g3">AI予想<small></small></button>
+    <button type="button" class="grp" data-grp="g4">その他<small></small></button>
+  </nav>
+  <div id="tabmenu" class="tabmenu" hidden></div>
+  <div id="tabsrc" hidden><!-- 12/9 殿：タブは4つのまとまり（プルダウン）に。元のボタンは選んだ印のために残す -->
+    <button role="tab" id="tab-nigel" aria-selected="false" data-view="nigel">逃げレース</button>
     <button role="tab" id="tab-nige" aria-selected="false" data-view="nige">イン逃げ</button>
     <button role="tab" id="tab-tobu" aria-selected="false" data-view="tobu">穴レース</button>
     <button role="tab" id="tab-toku" aria-selected="false" data-view="toku">特別戦</button>
-    <button role="tab" id="tab-self" aria-selected="false" data-view="self">イン飛び</button><!-- 12/8 殿：「自分で予想」→「イン飛び」に名前を変え、隣に同じ形の「イン逃げ」ページ -->
+    <button role="tab" id="tab-self" aria-selected="false" data-view="self">イン飛び</button>
     <button role="tab" id="tab-yoso" aria-selected="true" data-view="yoso">予想</button>
     <button role="tab" id="tab-kin" aria-selected="false" data-view="kin">特別戦予想</button>
-    <button role="tab" id="tab-ike" aria-selected="false" data-view="ike">池予想</button>
-    <button role="tab" id="tab-table" aria-selected="false" data-view="table" hidden>出走表</button><!-- 12/1 殿：出走表・B級ウォッチのページはなくす（データは今節ST・前日までの足で使うので読み込みは残す） -->
+    <button role="tab" id="tab-ike" aria-selected="false" data-view="ike">西園寺</button>
+    <button role="tab" id="tab-table" aria-selected="false" data-view="table" hidden>出走表</button>
     <button role="tab" id="tab-bw" aria-selected="false" data-view="bw" hidden>B級ウォッチ</button>
     <button role="tab" id="tab-man" aria-selected="false" data-view="man">万舟</button>
     <button role="tab" id="tab-pl" aria-selected="false" data-view="pl">選手</button>
     <button role="tab" id="tab-rec" aria-selected="false" data-view="rec">成績</button>
-  </nav>
+  </div>
 </div></header>
 
 <div id="lock" class="lock" hidden><form id="lockf" class="lockbox">
@@ -700,7 +709,7 @@ function formationOf(a,target=FORM_TARGET,avoid=null,opt=null){
   const keys=best.ks.map(K).sort((x,y)=>(M[y]||0)-(M[x]||0));
   return {label:`${W(F1)}-${W(F2)}-${W(F3)}`,n:best.ks.length,p:best.p,keys};
 }
-// ===== 金予想・池予想（11/21）：同じAIの確率から、金城さん・池田さんそれぞれのルールでフォーメーションを組む =====
+// ===== 金予想・西園寺（11/21）：同じAIの確率から、金城さん・池田さんそれぞれのルールでフォーメーションを組む =====
 // ルールは二人から聞いたことだけを入れる。まだ聞いていない項目は艇読みAIの予想と同じ（本線 見込み30%・穴 10%）。
 // ret は「当たったときの最低回収率（倍）」。入っているときは締切前オッズ（なければ確定オッズ）で金額を配分し、満たせなければ見送り。
 const PERSONS={
@@ -731,7 +740,7 @@ const PERSONS={
             {d:'12/5',t:'（同）買い目は、1号艇以外が1着の目をAIの確率が高い順に12点。オッズがつく目に寄せる選び方は11/12〜12/3で的中2〜11%に落ちたので使わない'},
             {d:'12/5',t:'（同）「舟券を買うのはリスクを背負うこと。釣り合ったリターンが取れないと買う意味がない」→ 12点の合成オッズ（どれが当たっても同じ払戻になるよう買ったときの倍率）5倍以上のときだけ買う。11/20〜12/3で43R・136%（〜11/19は20R・12%で、まだ確かではない）'},
             {d:'12/5',t:'（殿）12/6から、特別戦は1号艇A1級だけにする（11/12〜12/4で合成5倍以上の特別戦：1号艇A1 48R・132%、A2 20R・的中1・24%）'}]},
-  ike:{name:'池田',short:'池',honsen:null,value:{pts:[3,4],evMin:1.5,budget:10000},ana:{hit:0.15,ret:null,minOdds:60,maxPts:12,best:true,wide:{minOdds:100,maxPts:18}},minP50:0.50,unit:n=>n<=6?2000:1000,cap:15000,
+  ike:{name:'西園寺',short:'西園寺',label:'西園寺',san:false,honsen:null,value:{pts:[3,4],evMin:1.5,budget:10000},ana:{hit:0.15,ret:null,minOdds:60,maxPts:12,best:true,wide:{minOdds:100,maxPts:18}},minP50:0.50,unit:n=>n<=6?2000:1000,cap:15000,
        log:[{d:'11/21',t:'穴1500%なら倍率どれくらい狙ってるの？（質問）'},
             {d:'11/21',t:'本線は捨てて、穴狙い1本。1点50倍から。最終的に「予想」「金予想」と戦う'},
             {d:'11/21',t:'目標：1日10万円の利益（1週間で70万円）。1日負けても週で取り返す考え'},
@@ -740,10 +749,10 @@ const PERSONS={
             {d:'11/22',t:'1〜2点でも勝負できるなら買う'},{d:'11/22',t:'2,000円にする点数は任せる → 6点以下は1点2,000円（1レース最大12,000円にそろえる）'},
             {d:'11/22',t:'穴の的中見込みは15%以上'},{d:'11/22',t:'回収率重視。ただし的中も大事'},
             {d:'11/22',t:'期待値（オッズ）が100倍以上の場合は、フォーメーションを18点まで広げる → 12点以内で組めないとき、全部100倍以上の目なら18点まで（1点1,000円）'},
-            {d:'11/22',t:'転がしは全部50倍以上だと難しいので、3レース目に固いレースを入れる → 1・2レース目は池予想の穴、3レース目は固いレースの本線'},
+            {d:'11/22',t:'転がしは全部50倍以上だと難しいので、3レース目に固いレースを入れる → 1・2レース目は西園寺の穴、3レース目は固いレースの本線'},
             {d:'11/22',t:'転がしは行けそうなら1日2本まで。3レース目の選び方は任せる → 2レース目のあとで最初に見つかった固いレース'},
             {d:'11/22',t:'単発レースと転がしレースを分かりやすく分ける'},
-            {d:'11/23',t:'転がしは穴だけでなく本線も混ぜて的中率を上げる（1点の金額が大きいので本線でも回収率が良くなる）→ 1レース目は池予想の穴、2・3レース目は固いレースの本線'},
+            {d:'11/23',t:'転がしは穴だけでなく本線も混ぜて的中率を上げる（1点の金額が大きいので本線でも回収率が良くなる）→ 1レース目は西園寺の穴、2・3レース目は固いレースの本線'},
             {d:'11/22',t:'（任せる → 検証して決定）「50倍以上」は締切前オッズ60倍以上で判定する（締切前50〜60倍の目は28%が確定で50倍を割るため）'},
             {d:'11/22',t:'（任せる → 検証して決定）AIが見た「このレースが50倍以上で決まる確率」が50%未満なら見送り（過去のテストで回収率78%→97%、前半・後半とも良くなった）'},
             {d:'11/22',t:'トリガミはしょうがないが、できるだけ減らす → 今のルールでは当たれば必ず購入額の約2.8倍以上戻る（50倍×1,000円 ÷ 最大18,000円）'},
@@ -885,16 +894,16 @@ function ikeStakes(f,o,cap){
   for(let i=0;i<50;i++){st={};tot=0;for(const k of f.keys){st[k]=Math.max(100,Math.floor(R/o[k]/100)*100);tot+=st[k];}if(tot<=cap)break;R*=0.98;}
   return {st,tot,minRet:Math.min(...f.keys.map(k=>st[k]*o[k]))/tot};
 }
-// 対戦成績：予想（艇読みAIの本線・穴フォーメーション、1点100円）、金予想・池予想（オッズがあれば配分した金額、なければ1点100円）
+// 対戦成績：予想（艇読みAIの本線・穴フォーメーション、1点100円）、金予想・西園寺（オッズがあれば配分した金額、なければ1点100円）
 function battleRows(){
-  const T={ai:{lab:'予想（艇読みAI）',st:0,ret:0,races:0,hit:0},kin:{lab:'特別戦予想',st:0,ret:0,races:0,hit:0},ike:{lab:'池予想',st:0,ret:0,races:0,hit:0}};
+  const T={ai:{lab:'予想（艇読みAI）',st:0,ret:0,races:0,hit:0},kin:{lab:'特別戦予想',st:0,ret:0,races:0,hit:0},ike:{lab:'西園寺',st:0,ret:0,races:0,hit:0}};
   for(const r of races){if(r.lateCard)continue;const res=resultOf(r);if(!res||!res.order||!res.payout)continue;const a=A(r);if(!a)continue;
     const add=(t,fs,stake)=>{let any=false,got=false;for(const f of fs){if(!f)continue;any=true;const S=stake(f);t.st+=S.tot;if(f.keys.includes(res.order)){got=true;t.ret+=res.payout*S.st[res.order]/100;}}if(any){t.races++;if(got)t.hit++;}};
     const flat=(f,u=100)=>{const st={};f.keys.forEach(k=>st[k]=u);return {st,tot:f.keys.length*u};};
     if(a.form)add(T.ai,[a.form.h,a.form.a],flat);
     for(const pid of ['kin','ike']){const F=personForms(pid,a,r);if(F.wait)continue;const P=PERSONS[pid];
       add(T[pid],[F.h,F.a],f=>f.S?f.S:F.od&&((f===F.h&&P.honsen&&P.honsen.ret)||(f===F.a&&P.ana&&P.ana.ret))?stakesOf(f.keys,F.od.o,f===F.h?P.honsen.ret:P.ana.ret):flat(f,P.unit?P.unit(f.n):100));}}
-  T.ikeana={lab:'池予想（穴）',st:0,ret:0,races:0,hit:0};
+  T.ikeana={lab:'西園寺（穴）',st:0,ret:0,races:0,hit:0};
   for(const r of races){if(r.lateCard)continue;const res=resultOf(r);if(!res||!res.order||!res.payout)continue;const a=A(r);const X=ikeAnaBet(r,a);if(!X||!X.f)continue;
     T.ikeana.races++;T.ikeana.st+=X.f.S.tot;if(X.f.keys.includes(res.order)){T.ikeana.hit++;T.ikeana.ret+=X.f.S.st[res.order]*res.payout/100;}}
   T.shobu={lab:'勝負レース（本線）',st:0,ret:0,races:0,hit:0};
@@ -904,14 +913,14 @@ function battleRows(){
   for(const r of races){if(r.lateCard)continue;const res=resultOf(r);if(!res||!res.order||!res.payout)continue;if(!anaPickIds().has(r.id))continue;const a=A(r);if(!a)continue;
     const X=aiAnaForm(r,a);if(!X||!X.f)continue;T.aiana.races++;T.aiana.st+=X.S.tot;if(X.f.keys.includes(res.order)){T.aiana.hit++;T.aiana.ret+=X.S.st[res.order]*res.payout/100;}}
   const RS=rollPlans().filter(R=>!R.need&&R.done);
-  T.ikeRoll={lab:'池予想（転がし）',st:RS.reduce((s,R)=>s+R.start,0),ret:RS.reduce((s,R)=>s+(R.end||0),0),races:RS.length,hit:RS.filter(R=>R.end>0).length};
-  T.ike.lab='池予想（単発）';
+  T.ikeRoll={lab:'西園寺（転がし）',st:RS.reduce((s,R)=>s+R.start,0),ret:RS.reduce((s,R)=>s+(R.end||0),0),races:RS.length,hit:RS.filter(R=>R.end>0).length};
+  T.ike.lab='西園寺（単発）';
   return Object.values(T);
 }
-// ===== 池予想の3レース転がし（11/22 池田さん）=====
-// 1・2レース目：池予想の穴フォーメーション（時刻順に最初の2つ、前のレースの締切から25分以上あと）。
+// ===== 西園寺の3レース転がし（11/22 池田さん）=====
+// 1・2レース目：西園寺の穴フォーメーション（時刻順に最初の2つ、前のレースの締切から25分以上あと）。
 // 3レース目：2レース目の締切から25分以上あとで一番固いレース（AIの確率が高い順に4点以内で40%以上に届き、その的中見込みが一番高いレース）。
-// 1レース目は池予想の金額、2・3レース目は前の払戻を全部、どの目が当たっても同じくらい戻るように100円単位で配分。
+// 1レース目は西園寺の金額、2・3レース目は前の払戻を全部、どの目が当たっても同じくらい戻るように100円単位で配分。
 // 11/26 池田さん「4点で大丈夫？色々データ取って一番いい方法で」→ 11/12〜26の締切前オッズ11日分で1〜8点×見込み20〜70%を比べ、
 // 「2点以内で見込み30%以上」に（1レース分：的中34.5%・当たると約3.5倍・回収率121%（前半134%・後半101%）、3つとも当たる約4.1%で約43倍＝25,000円→約107万円）。
 // 今までの「4点以内で40%」は 的中36.6%・約2.4倍・88%（前半95%・後半80%）、3つとも当たって約14倍。7〜8点で65〜70%は的中6〜7割だが約1.5倍で後半82〜88%。
@@ -955,9 +964,9 @@ function shobuListHtml(){ // 今日の勝負レースの一覧（締切順）
       return `<li><a href="#" data-go="${esc(r.id)}">${esc(r.deadline||'')} ${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</a>　${X.keys.join(' ')}　${st}</li>`;}).join('')}</ul></details>`;}
 function splitAll(keys,odds,money){ // money を、どの目が当たっても同じくらい戻るように100円単位で（端数は切り捨て）
   const I=keys.reduce((s,k)=>s+1/odds[k],0),st={};let tot=0;keys.forEach(k=>{st[k]=Math.max(100,Math.floor(money/I/odds[k]/100)*100);tot+=st[k];});return {st,tot};}
-// 11/23 池田さん：転がしは本線も混ぜて的中率を上げる → 1レース目だけ池予想の穴、2・3レース目は固いレースの本線（前の払戻を全部入れるので本線でも金額が大きい）
+// 11/23 池田さん：転がしは本線も混ぜて的中率を上げる → 1レース目だけ西園寺の穴、2・3レース目は固いレースの本線（前の払戻を全部入れるので本線でも金額が大きい）
 // 11/24 池田さん：1レース目が一番大事。無理に穴を狙わなくていい（本線でも金額が大きければ配当はデカい）→ 3レースとも固い本線。
-// 11/12〜24の9日分：固い本線は的中37.6%・当たると約2.4倍・回収率90%、池予想の穴は的中5.1%・約13.9倍・71%。
+// 11/12〜24の9日分：固い本線は的中37.6%・当たると約2.4倍・回収率90%、西園寺の穴は的中5.1%・約13.9倍・71%。
 // 3つとも当たるのは 穴スタート約0.7% → 本線だけ約5.3%（回収率の見込み 約57%→約73%）。今後は「帯（100万円）を狙う」方針（池田さん）。
 // 11/24 池田さん：スタート金25,000円で11月末まで試す
 const ROLL_PATTERN=['solid','solid','solid'], ROLL_START=25000;
@@ -984,7 +993,7 @@ function rollPlans(){ // 1日2本まで。2本目は1本目と別のレースで
         if(kind==='ana'){const F=personForms('ike',A(r),r);if(F.a){L={r,f:F.a,od:F.od};break;}}
         else if(kind==='nige'){const six=dateSel>=ROLL2_SIX_FROM;const b=six?nigeBet6(A(r)):nigeBet(A(r));if(b){const od=oddsOf(r);if(six&&od&&b.keys.every(k=>od.o[k])&&b.keys.reduce((t,k)=>t+1/od.o[k],0)>1)continue;L={r,f:b,od,solid:true,nige:true};break;}}
         else{const b=solidBet(A(r));if(b){const od=oddsOf(r);if(od&&b.keys.every(k=>od.o[k])&&b.keys.reduce((t,k)=>t+1/od.o[k],0)>=0.97)continue;L={r,f:b,od,solid:true};break;}}}
-      if(!L){fail=`${legs.length+1}レース目にできる${kind==='ana'?'池予想の穴':kind==='nige'?(dateSel>=ROLL2_SIX_FROM?'イン逃げのレース':'絞れるイン逃げのレース'):'固いレース'}が見つかっていません`;break;}
+      if(!L){fail=`${legs.length+1}レース目にできる${kind==='ana'?'西園寺の穴':kind==='nige'?(dateSel>=ROLL2_SIX_FROM?'イン逃げのレース':'絞れるイン逃げのレース'):'固いレース'}が見つかっていません`;break;}
       legs.push(L);}
     if(fail){out.push({legs,need:fail,c});if(!c)continue;break;}
     legs.forEach(L=>used.add(L.r.id));out.push({...rollSim(legs),c});}
@@ -1035,7 +1044,7 @@ function ikeAnaBet(r,a){
   else{bb.keys.sort();const S=splitAll(bb.keys,od.o,IKE_ANA.budget);S.minRet=Math.min(...bb.keys.map(k=>S.st[k]*od.o[k]))/S.tot;bb.S=S;out={f:bb,od};}
   return IKE_ANA_CACHE[ck]=out;}
 function ikeAnaHtml(r,a,res){
-  const X=ikeAnaBet(r,a);const head=`<div class="panel ana"><h3><span class="mark">穴</span>池予想（当たれば${IKE_ANA.mLo}〜${IKE_ANA.mHi}倍・${IKE_ANA.maxPts}点以内・期待値の目安${IKE_ANA.evMin.toFixed(1)}以上・1万円）</h3>`;
+  const X=ikeAnaBet(r,a);const head=`<div class="panel ana"><h3><span class="mark">穴</span>西園寺（当たれば${IKE_ANA.mLo}〜${IKE_ANA.mHi}倍・${IKE_ANA.maxPts}点以内・期待値の目安${IKE_ANA.evMin.toFixed(1)}以上・1万円）</h3>`;
   if(!X)return head+'<p class="sub">-</p></div>';
   if(X.wait)return head+'<p class="sub">オッズが出たら組みます（締切15分前から）。</p></div>';
   if(X.skip)return head+`<p class="sub">見送り：${esc(X.skip)}</p></div>`;
@@ -1043,7 +1052,7 @@ function ikeAnaHtml(r,a,res){
   return head+`<div class="expect"><span class="lbl">フォーメーション</span><b style="font-size:1.25em">${esc(f.label)}</b><span class="sub">${f.n}点・期待値の目安 ${f.ev.toFixed(2)}（AIの見込み${Math.round(f.p*100)}% × 当たると${f.mult.toFixed(1)}倍）</span></div>
     <ul class="combo-list">${f.keys.map(k=>`<li class="combo${res&&res.order===k?' hit':''}"><span class="nums">${comboHtml(k)}</span><span class="val">${X.od.o[k]}倍・${S.st[k].toLocaleString()}円${res&&res.order===k?`<span class="hitbadge">的中 ${Math.round(S.st[k]*res.payout/100).toLocaleString()}円</span>`:''}</span></li>`).join('')}</ul>
     <p class="foot">合計${S.tot.toLocaleString()}円。どの目が当たっても${Math.round(S.minRet*100)}%以上戻る配分。オッズは${X.od.kind}。${res&&res.order&&!got?`結果 ${esc(res.order)}（外れ）`:''}</p></div>`;}
-function kinListHtml(){ // 11/26 金城さん：今日の金予想で勝負したレースの一覧（池予想と同じ形）
+function kinListHtml(){ // 11/26 金城さん：今日の金予想で勝負したレースの一覧（西園寺と同じ形）
   if(ODDS.date!==dateSel)return '';const rows=[];let st=0,ret=0,h=0;
   for(const r of races.slice().sort((x,y)=>toMin(x.deadline)-toMin(y.deadline))){const a=A(r);if(!a)continue;const F=personForms('kin',a,r);if(!F.a)continue;const res=resultOf(r),S=F.a.S;
     const got=res&&res.order&&F.a.keys.includes(res.order),g=got?S.st[res.order]*res.payout/100:0;if(res&&res.order){st+=S.tot;ret+=g;h+=got?1:0;}
@@ -1052,11 +1061,11 @@ function kinListHtml(){ // 11/26 金城さん：今日の金予想で勝負し�
     ${st?`<p class="sub">結果の出た分：購入 ${st.toLocaleString()}円・払戻 ${Math.round(ret).toLocaleString()}円（的中${h}・回収率${Math.round(ret/st*100)}%）</p>`:''}
     <details><summary class="sub">一覧を開く（レース名を押すとそのレースへ）</summary><div style="overflow-x:auto"><table class="rec" style="min-width:0"><thead><tr><th>締切</th><th>レース</th><th>買い目</th><th>点数</th><th>購入</th><th>結果</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details></div>`;
 }
-function tanpatsuHtml(){ // 今日の単発（池予想の穴）一覧
+function tanpatsuHtml(){ // 今日の単発（西園寺の穴）一覧
   if(ODDS.date!==dateSel)return '';const rows=[];
   for(const r of races.slice().sort((x,y)=>toMin(x.deadline)-toMin(y.deadline))){const a=A(r);if(!a)continue;const F=personForms('ike',a,r);if(!F.a)continue;const res=resultOf(r),S=F.a.S||{st:Object.fromEntries(F.a.keys.map(k=>[k,PERSONS.ike.unit(F.a.n)])),tot:F.a.n*PERSONS.ike.unit(F.a.n)};
     const got=res&&res.order&&F.a.keys.includes(res.order);rows.push(`<tr${r.id===raceId?' style="background:var(--sunk)"':''}><td>${esc(r.deadline)}</td><td>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</td><td>${esc(F.a.label)}</td><td>${F.a.n}点</td><td>${S.tot.toLocaleString()}円</td><td>${res&&res.order?(got?`<b>的中 ${Math.round(S.st[res.order]*res.payout/100).toLocaleString()}円</b>`:'外れ'):'これから'}</td></tr>`);}
-  return `<div class="panel"><h3><span class="mark">単発</span>今日の単発レース（池予想の穴、${rows.length}R）</h3>
+  return `<div class="panel"><h3><span class="mark">単発</span>今日の単発レース（西園寺の穴、${rows.length}R）</h3>
     <details><summary class="sub">一覧を開く</summary><div style="overflow-x:auto"><table class="rec" style="min-width:0"><thead><tr><th>締切</th><th>レース</th><th>買い目</th><th>点数</th><th>購入</th><th>結果</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details></div>`;
 }
 function battleHtml(){
@@ -1065,11 +1074,11 @@ function battleHtml(){
   return `<div class="panel"><h3>対戦成績（${dateSel.slice(4,6)}/${dateSel.slice(6)}、結果が出た全レース）</h3>
     <div style="overflow-x:auto"><table class="rec" style="min-width:0"><thead><tr><th></th><th>買った</th><th>的中</th><th>購入</th><th>払戻</th><th>回収率</th></tr></thead><tbody>
     ${rows.map(t=>`<tr><th>${t.lab}</th><td>${t.races}</td><td>${t.hit}</td><td>${t.st.toLocaleString()}円</td><td>${Math.round(t.ret).toLocaleString()}円</td><td><b>${t.st?Math.round(t.ret/t.st*100)+'%':'-'}</b></td></tr>`).join('')}</tbody></table></div>
-    <p class="foot">予想は本線・穴フォーメーションを1点100円。特別戦予想（旧・金予想）は1万円をオッズで配分（12/5からは特別戦のレースで12点・1点1,000円、12/7からは12,000円をどの目でも同じくらい戻るように配分）、池予想（単発）は1レース15,000円をオッズで配分（18点に広げた形は1点1,000円）。勝負レース（本線）は2点以内で見込み30%以上のレースに5,000円をオッズで配分（当たっても購入額以下になるときは出さない）。穴予想（AI）は穴レースを、締切前100倍以上の目だけのフォーメーションで1万円をオッズで配分（12/5からはイン飛びの目をAIの確率順に12点・1点1,000円・12点の合成オッズ5倍以上のときだけ）。転がしは1本を1つと数え、購入はスタートの金額、払戻は3レース目までの最終金額。払戻は確定の払戻金。</p></div>`;
+    <p class="foot">予想は本線・穴フォーメーションを1点100円。特別戦予想（旧・金予想）は1万円をオッズで配分（12/5からは特別戦のレースで12点・1点1,000円、12/7からは12,000円をどの目でも同じくらい戻るように配分）、西園寺（単発）は1レース15,000円をオッズで配分（18点に広げた形は1点1,000円）。勝負レース（本線）は2点以内で見込み30%以上のレースに5,000円をオッズで配分（当たっても購入額以下になるときは出さない）。穴予想（AI）は穴レースを、締切前100倍以上の目だけのフォーメーションで1万円をオッズで配分（12/5からはイン飛びの目をAIの確率順に12点・1点1,000円・12点の合成オッズ5倍以上のときだけ）。転がしは1本を1つと数え、購入はスタートの金額、払戻は3レース目までの最終金額。払戻は確定の払戻金。</p></div>`;
 }
 // 11/24 池田さん：日付ごとの結果を1ページで（オッズのある日を全部、今のルールで計算し直して並べる）
 const IKE_DAILY={rows:{},busy:false,err:null};
-function ikeDayCalc(){ // 今の races / ODDS / dateSel で、その日の池予想（単発・転がし）を数える
+function ikeDayCalc(){ // 今の races / ODDS / dateSel で、その日の西園寺（単発・転がし）を数える
   const o={n:0,h:0,st:0,ret:0,hits:[],rn:0,rst:0,rret:0,rhit:0,done:0,all:0};
   for(const r of races){const a=A(r);if(!a)continue;o.all++;const res=resultOf(r);if(!res||!res.order||!res.payout)continue;o.done++;
     const F=personForms('ike',a,r);if(!F.a)continue;const S=F.a.S||{st:Object.fromEntries(F.a.keys.map(k=>[k,PERSONS.ike.unit(F.a.n)])),tot:F.a.n*PERSONS.ike.unit(F.a.n)};
@@ -1093,11 +1102,11 @@ async function ikeDailyLoad(){
 function ikeDailyHtml(){
   if(!IKE_DAILY.at||Date.now()-IKE_DAILY.at>5*60e3)setTimeout(ikeDailyLoad,0);
   const ds=Object.keys(IKE_DAILY.rows).sort().reverse();
-  if(!ds.length)return `<div class="panel"><h3>日付ごとの結果（池予想）</h3><p class="sub">${IKE_DAILY.busy||!IKE_DAILY.at?'計算中です…（オッズのある日を全部読み込みます）':'オッズのある日がまだありません。'}</p></div>`;
+  if(!ds.length)return `<div class="panel"><h3>日付ごとの結果（西園寺）</h3><p class="sub">${IKE_DAILY.busy||!IKE_DAILY.at?'計算中です…（オッズのある日を全部読み込みます）':'オッズのある日がまだありません。'}</p></div>`;
   const yen=v=>Math.round(v).toLocaleString()+'円',pc=(r,s)=>s?Math.round(r/s*100)+'%':'-';
   const T={n:0,h:0,st:0,ret:0,an:0,ah:0,ast:0,aret:0,rn:0,rst:0,rret:0,rhit:0};ds.forEach(d=>{const x=IKE_DAILY.rows[d];for(const k in T)T[k]+=x[k];});
   const md=d=>`${+d.slice(4,6)}/${+d.slice(6)}`;
-  return `<div class="panel"><h3>日付ごとの結果（池予想）</h3>
+  return `<div class="panel"><h3>日付ごとの結果（西園寺）</h3>
     <p class="sub">オッズのある日（11/12〜）を、今のルールで計算し直して並べています。日付を押すとその日に移動します。${IKE_DAILY.busy?'（更新中…）':''}</p>
     <div style="overflow-x:auto"><table class="rec" style="min-width:0"><thead><tr><th>日付</th><th>単発</th><th>的中</th><th>購入</th><th>払戻</th><th>回収率</th><th>穴</th><th>転がし</th></tr></thead><tbody>
     ${ds.map(d=>{const x=IKE_DAILY.rows[d];return `<tr><th><a href="#" class="ike-go" data-d="${d}">${md(d)}</a>${x.partial?'<small>（途中）</small>':''}${x.fewOdds?'<small>（オッズは一部のレースだけ）</small>':''}</th><td>${x.n}R</td><td>${x.h}</td><td>${yen(x.st)}</td><td>${yen(x.ret)}</td><td><b>${pc(x.ret,x.st)}</b></td><td>${x.an?`${x.an}R・的中${x.ah}・${pc(x.aret,x.ast)}`:'-'}</td><td>${x.rn?`${x.rn}本・${x.rhit?`成功${x.rhit}（${yen(x.rret)}）`:'失敗'}`:'-'}</td></tr>`;}).join('')}
@@ -1154,15 +1163,15 @@ function renderPerson(pid){
         ${f.cut?`<p class="sub">切った艇：${f.cut}号艇（3着以内に一番絡みづらい）</p>`:''}
         ${S?`<p class="foot">合計${S.tot.toLocaleString()}円。${S.flat?`1点${S.u.toLocaleString()}円（当たったときは${Math.round(S.minRet*100)}%以上）`:`どの目が当たっても${Math.round(S.minRet*100)}%以上戻る配分`}。オッズは${F.od.kind}。</p>`:''}`;};
     el.innerHTML=`<div style="display:grid;gap:14px">${raceHead(r,a)}${personBanner(pid,r)}
-      <div class="picks">${pid==='ike'?ikeAnaHtml(r,a,res):`<div class="panel honsen"><h3><span class="mark">本線</span>${P.short}予想（${rule(P.honsen)}）</h3>${block('フォーメーション',F.h,P.honsen)}</div>`}
-      <div class="panel ana"><h3><span class="mark">${pid==='ike'?'単発':'穴'}</span>${P.short}予想（${rule(P.ana)}）</h3>
+      <div class="picks">${pid==='ike'?ikeAnaHtml(r,a,res):`<div class="panel honsen"><h3><span class="mark">本線</span>${P.label||P.short+'予想'}（${rule(P.honsen)}）</h3>${block('フォーメーション',F.h,P.honsen)}</div>`}
+      <div class="panel ana"><h3><span class="mark">${pid==='ike'?'単発':'穴'}</span>${P.label||P.short+'予想'}（${rule(P.ana)}）</h3>
         ${pid==='ike'&&ODDS.date===dateSel&&(()=>{const x=rollOf(r);return x?`<p class="sub"><span class="pill" style="background:#ede9fe">このレースは転がし${'①②'[x.i]}の${x.j+1}レース目</span></p>`:'';})()||''}
         ${block('フォーメーション',F.a,P.ana)}</div></div>
       ${hitsHtml(pid)}
       ${pid==='ike'?ikeDailyHtml()+rollHtml()+tanpatsuHtml():''}${pid==='kin'?kinListHtml():''}
       ${battleHtml()}
-      ${pid==='kin'?kinRuleHtml():`<div class="panel"><h3>${P.name}さんのルール</h3>
-        <p class="sub">確率は艇読みAIと同じものを使い、買い目の組み方だけを${P.name}さんの考えで決めています。まだ聞いていない項目は艇読みAIと同じです。</p>
+      ${pid==='kin'?kinRuleHtml():`<div class="panel"><h3>${P.name}${P.san===false?'':'さん'}のルール</h3>
+        <p class="sub">確率は艇読みAIと同じものを使い、買い目の組み方だけを${P.name}${P.san===false?'':'さん'}の考えで決めています。まだ聞いていない項目は艇読みAIと同じです。</p>
         ${P.rules?`<ul class="sub">${P.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><details><summary class="sub">これまでの経緯</summary><ul class="sub">${P.log.map(x=>`<li>${x.d}：${esc(x.t)}</li>`).join('')}</ul></details>`
           :P.log.length?`<ul class="sub">${P.log.map(x=>`<li>${x.d}：${esc(x.t)}</li>`).join('')}</ul>`:'<p class="sub">まだご意見をうかがっていません。</p>'}</div>`}</div>`;};
   draw();
@@ -1408,7 +1417,7 @@ function renderChips(){
 }
 const cur=()=>races.find(r=>r.id===raceId)||null;
 function renderView(){
-  ['yoso','kin','ike','table','self','nige','nigel','bw','tobu','toku','man','pl','rec'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});
+  ['yoso','kin','ike','table','self','nige','nigel','bw','tobu','toku','man','pl','rec'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});if(typeof updGroups==='function')updGroups();
   $('#chips').hidden=view==='rec'||view==='tobu'||view==='toku'||view==='pl'||view==='bw'||view==='man';
   if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='nige')renderSelf(true);else if(view==='nigel')renderNigeList();else if(view==='table')renderTable();else renderRec();
 }
@@ -2569,7 +2578,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='195';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='196';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
@@ -2854,7 +2863,14 @@ $('#date').addEventListener('change',e=>{dateSel=e.target.value;raceId=null;load
 $('#saionji').addEventListener('click',copySaionji);
 $('#venue').addEventListener('change',e=>{jcdSel=+e.target.value;LS.set('jcd',jcdSel);raceId=null;renderChips();renderView();});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;raceId=b.dataset.id;renderChips();renderView();});
-document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;LS.set('view',view);renderView();}));
+var TAB_GROUPS={g1:['nigel','nige','self'],g2:['tobu','toku'],g3:['yoso','kin','ike'],g4:['man','pl','rec']};
+function tabLabel(v){const b=document.getElementById('tab-'+v);return b?b.textContent.trim():v;}
+function updGroups(){if(!TAB_GROUPS)return;document.querySelectorAll('.tabs .grp').forEach(b=>{const on=TAB_GROUPS[b.dataset.grp].includes(view);b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.querySelector('small').textContent=on?tabLabel(view):'';});}
+document.querySelectorAll('.tabs .grp').forEach(b=>b.addEventListener('click',()=>{const m=$('#tabmenu'),g=b.dataset.grp;
+  if(!m.hidden&&m.dataset.grp===g){m.hidden=true;return;}
+  m.dataset.grp=g;m.innerHTML=TAB_GROUPS[g].map(v=>`<button type="button" class="tm-item${v===view?' on':''}" data-view="${v}">${tabLabel(v)}</button>`).join('');m.hidden=false;
+  m.querySelectorAll('.tm-item').forEach(x=>x.addEventListener('click',()=>{view=x.dataset.view;LS.set('view',view);m.hidden=true;renderView();window.scrollTo(0,0);}));}));
+document.addEventListener('click',e=>{const m=$('#tabmenu');if(m&&!m.hidden&&!e.target.closest('.tabs')&&!e.target.closest('#tabmenu'))m.hidden=true;});
 // ---------------------------------------------------------------- 合言葉（データの暗号を解く）
 // 合言葉 → PBKDF2-SHA256(310000回) → AES-256-GCM。scraper/crypt.py と同じ計算。端末には合言葉ではなく鍵だけを保存
 let DKEY=null;
