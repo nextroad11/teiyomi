@@ -991,7 +991,7 @@ function rollSim(legs){ // 結果が出ていれば、払戻を全部次へ入�
   legs.forEach((L,i)=>{p*=L.f.p;const res=resultOf(L.r);
     if(i===0&&L.f.six){if(L.od&&L.f.keys.every(k=>L.od.o[k])){const S=allocEven(L.f.keys,L.od.o,ROLL2_SIX.budget);L.st=S.st;L.stake=S.tot;}else{const u=Math.floor(ROLL2_SIX.budget/L.f.keys.length/100)*100;L.st=Object.fromEntries(L.f.keys.map(k=>[k,u]));L.stake=u*L.f.keys.length;}}
     else if(i===0){if(L.solid&&L.od&&L.f.keys.every(k=>L.od.o[k])){const S=splitAll(L.f.keys,L.od.o,ROLL_START);L.stake=S.tot;L.st=S.st;}else{const u=PERSONS.ike.unit(L.f.n);L.stake=L.f.n*u;L.st=Object.fromEntries(L.f.keys.map(k=>[k,u]));}}
-    else if(alive&&money!=null&&L.od){const S=splitAll(L.f.keys,L.od.o,money);L.stake=S.tot;L.st=S.st;}
+    else if(alive&&money!=null&&L.od){const S=L.f.six&&L.f.keys.every(k=>L.od.o[k])?allocEven(L.f.keys,L.od.o,Math.floor(money/100)*100):splitAll(L.f.keys,L.od.o,money);L.stake=S.tot;L.st=S.st;}
     if(!alive){L.state='—';return;}
     if(!res||!res.order){L.state='これから';money=null;alive=false;L.pending=true;return;}
     if(L.st&&L.f.keys.includes(res.order)){money=Math.round(L.st[res.order]*res.payout/100);L.state=`的中 ${res.order} → ${money.toLocaleString()}円`;}else{alive=false;money=0;L.state=`外れ（${res.order}）`;}});
@@ -2467,7 +2467,7 @@ function renderSelf(){
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='182';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='183';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
