@@ -1757,6 +1757,22 @@ function nigeSel(r,a,od){ // {ok,wait,why,b,syn}
   if(!od||!b.keys.every(k=>od.o[k]))return {ok:false,wait:true,why:'オッズ待ち',b,lose,kind};
   const syn=1/b.keys.reduce((t,k)=>t+1/od.o[k],0);if(syn<C.minSyn)return {ok:false,why:`合成${syn.toFixed(1)}倍`,b,lose,syn,kind};
   return {ok:true,b,lose,syn,kind};}
+function nigeRecHtml(r,a){ // 12/8 殿：イン逃げページの「推奨買い目」（逃げレースの選定と同じ6点・1点2,000円と合成オッズ）
+  const six=nigeForm6(a);if(!six)return '';const od=ODDS.date===dateSel?oddsOf(r):null,res=resultOf(r);
+  const hasO=od&&six.keys.every(k=>od.o[k]),syn=hasO?1/six.keys.reduce((t,k)=>t+1/od.o[k],0):null,u=NIGE_SEL.unit;
+  const ret=hasO?Math.min(...six.keys.map(k=>Math.floor(u*od.o[k]))):null;
+  let X=null;try{X=nigeSel(r,a,od);}catch(_){}
+  const kind=raceKind(r),line=kind==='tk'?NIGE_SEL_TK.minSyn:NIGE_SEL.minSyn;
+  const st=X&&X.ok?'<span class="hitbadge">選定レース</span>':X&&X.wait?`<span class="sub">判定待ち（${esc(X.why)}）</span>`:`<b>選定外</b><span class="sub">（${esc(X?X.why:'-')}）</span>`;
+  const keys=[...six.keys].sort((x,y)=>(x[2]-y[2])||(x[4]-y[4]));
+  return `<div class="panel tbp"><h3>推奨買い目</h3>
+    <p style="margin:0 0 6px"><b style="font-size:1.15em">${esc(six.label)}</b>（6点・1点${u.toLocaleString()}円・計${(u*6).toLocaleString()}円）　${st}</p>
+    <div class="tablebox"><table class="hd-t"><thead><tr><th>買い目</th><th>確率</th><th>オッズ</th><th>金額</th><th>当たると</th></tr></thead><tbody>
+    ${keys.map(k=>{const c=a.combos.find(x=>x.k===k),o=hasO?od.o[k]:null;return `<tr${res&&res.order===k?' class="tb-hit"':''}><td><span class="nums">${comboHtml(k)}</span></td><td class="n">${c?pct(c.pAi):'-'}</td><td class="n">${o||'-'}</td><td class="n">${u.toLocaleString()}</td><td class="n">${o?Math.floor(u*o).toLocaleString():'-'}</td></tr>`;}).join('')}
+    </tbody></table></div>
+    <p style="margin:8px 0 0">6点の合成オッズ <b class="${syn!=null&&syn>=line?'hd-top':''}" style="font-size:1.15em">${syn!=null?syn.toFixed(2)+'倍':'-'}</b>${syn!=null?`　当たると約${ret.toLocaleString()}円以上`:''}　<span class="sub">（6点で当たる見込み ${pct(six.p)}${od?`・オッズは${esc(od.kind)}`:'・オッズは締切15分前ごろから'}）</span></p>
+    ${res&&res.order?`<p>${six.keys.includes(res.order)?`<span class="hitbadge">🎯 的中 ${esc(res.order)} ${(res.payout*u/100).toLocaleString()}円</span>`:`外れ（${esc(res.order)}）`}</p>`:''}
+    <p class="hint">2着・3着ともAIで2着に来やすい上位3艇（1-abc-abc）。選定の線は${kind==='tk'?'特別戦：負ける確率35%以下・合成2.5倍以上':kind==='yu'?'準優・優勝戦は選定しません':'予選・一般戦：負ける確率30%以下・まくりアラートなし・合成2倍以上'}（SG・G1・G2は除く）。緑の合成は線を超えています。12/9からの記録用で、買うおすすめではありません。</p></div>`;}
 function nigeSelHtml(){ // 逃げレースページの上に出す「選定レース」
   if(dateSel<NIGE_SEL_FROM)return '';const hasOdds=ODDS.date===dateSel,L=[];
   for(const r of races){if(r.cancel)continue;let a=null;try{a=A(r);}catch(_){}if(!a||!a.combos)continue;const X=nigeSel(r,a,hasOdds?oddsOf(r):null);if(X.ok||X.wait)L.push({r,X,res:resultOf(r)});}
@@ -2534,9 +2550,10 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
   el.innerHTML=`<div style="display:grid;gap:18px">
     ${summaryHtml(r,a,res)}
     ${windKmHtml(r.before,r.jcd,r.venue||VENUES[r.jcd])}
-    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],['s-head','先頭艇別'],['s-tobi',nige?'イン逃げ':'イン飛び'],['s-ori','オリ展'],['s-tenkai','展開']])}
+    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],...(nige?[['s-rec','推奨買い目']]:[]),['s-head','先頭艇別'],['s-tobi',nige?'イン逃げ':'イン飛び'],['s-ori','オリ展'],['s-tenkai','展開']])}
     <div id="s-course">${courseHtml(r,a)}</div>
     <div id="s-ashi">${ashiHtml(r,a)}</div>
+    ${nige?`<div id="s-rec">${nigeRecHtml(r,a)}</div>`:''}
     <div id="s-head">${headHtml(r,a)}</div>
     <div id="s-tobi">${tobiTopHtml(r,a,nige)}</div>
     <div id="s-ori">${oriHtml(r,a)}</div>
@@ -2553,7 +2570,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='190';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='191';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
