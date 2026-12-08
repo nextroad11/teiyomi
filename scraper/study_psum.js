@@ -88,9 +88,9 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
         let a0=null,a=null;try{a0=analyze({...r,before:null,odds:null});}catch(e){}try{a=analyze(r);}catch(e){}
         if(!a||!a.combos)continue;const isAna=ana.has(r.id);let isToku=false;try{isToku=!!a0&&tokuOK(r,a0);}catch(e){}
         let tb=false;try{tb=r.jcd!==3&&['ippan','G3','G3b'].includes(r.grade)&&!bigGradeDay(r)&&tokuLineup(r);}catch(e){}const lose0=a0&&a0.ink?a0.ink.lose:null;const isTB=tb;
-        const e=ODDS.races[r.id]||{};const ok=(e.pre&&e.pre.o)?'pre':(e.final&&e.final.o)?'final':null;const pre=ok?e[ok].o:null;if(!pre&&!(isToku||isAna||isTB))continue;
+        const e=ODDS.races[r.id]||{};const ok=(e.pre&&e.pre.o)?'pre':(e.final&&e.final.o)?'final':null;const pre=ok?e[ok].o:null;
         const cs=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi);const t12=cs.slice(0,12),t18=cs.slice(0,18);
-        const hasO=!!pre&&t18.every(c=>pre[c.k]);if(!hasO&&!(isToku||isAna||isTB))continue;
+        const hasO=!!pre&&t18.every(c=>pre[c.k]);
         const M=X=>hasO?1/X.reduce((t,c)=>t+1/pre[c.k],0):null,S=X=>X.reduce((t,c)=>t+c.pAi,0);
         const hp={};for(const c of a.combos){if(c.k[0]!=='1')hp[c.k[0]]=(hp[c.k[0]]||0)+c.pAi;}const hs=Object.values(hp).sort((x,y)=>y-x);
         const inv=pre?Object.values(pre).reduce((t,v)=>t+1/v,0):0,m1=pre?Object.entries(pre).filter(([k])=>k[0]==='1').reduce((t,[,v])=>t+1/v,0)/inv:null;
@@ -98,7 +98,10 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
         out.push({id:r.id,ana:isAna,toku:isToku,cls1:b1.cls||'',p12:S(t12),m12:M(t12),p18:S(t18),m18:M(t18),
           hit12:t12.some(c=>c.k===res.order),hit18:t18.some(c=>c.k===res.order),res:res.order,pay:res.payout,
           share:hs[0]/hs.reduce((t,v)=>t+v,0),gap:hs[0]-hs[1],lose:1-a.combos.filter(c=>c.k[0]==='1').reduce((t,c)=>t+c.pAi,0),m1,
-          preAt:ok==='pre'?e.pre.at:null,mins:ok==='pre'?e.pre.mins:null,oddsKind:hasO?ok:null,tb:isTB,lose0,venue:r.venue,rno:r.rno,deadline:r.deadline,grade:r.grade,name:r.name||'',keys12:t12.map(c=>c.k),odds12:hasO?t12.map(c=>pre[c.k]):null});}
+          preAt:ok==='pre'?e.pre.at:null,mins:ok==='pre'?e.pre.mins:null,oddsKind:hasO?ok:null,tb:isTB,lose0,venue:r.venue,rno:r.rno,deadline:r.deadline,grade:r.grade,name:r.name||'',keys12:t12.map(c=>c.k),odds12:hasO?t12.map(c=>pre[c.k]):null,
+          mk:(()=>{try{return makuriHits(r,a).map(h=>({w:h.b.waku,c:h.c,s:!!h.both}));}catch(e){return null;}})(),exDone:!!(r.before&&r.before.complete),
+          inkLose:a.ink?a.ink.lose:null,tobu:a.one?a.one.tobu:null,
+          n9:(()=>{try{const b=nigeBet6(a);if(!b)return null;return {keys:b.keys,p:b.p,label:b.label,odds:pre&&b.keys.every(k=>pre[k])?b.keys.map(k=>pre[k]):null};}catch(e){return null;}})()});}
       return out;})()`, ctx);
     console.log(d, rows.length + 'R');
     out.push(...rows);
