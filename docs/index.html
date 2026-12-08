@@ -397,8 +397,8 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
 <header class="top"><div class="wrap">
   <h1 class="brand">艇読みAI <small>BOATRACE ANALYZER</small></h1>
   <nav class="tabs" role="tablist" aria-label="ページ">
-    <button type="button" class="grp" data-grp="g1">逃げと飛び<small></small></button>
-    <button type="button" class="grp" data-grp="g2">穴<small></small></button>
+    <button type="button" class="grp" data-grp="g1">逃げ<small></small></button>
+    <button type="button" class="grp" data-grp="g2">飛び<small></small></button>
     <button type="button" class="grp" data-grp="g3">AI予想<small></small></button>
     <button type="button" class="grp" data-grp="g4">その他<small></small></button>
   </nav>
@@ -2578,7 +2578,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='196';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='197';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
@@ -2863,7 +2863,7 @@ $('#date').addEventListener('change',e=>{dateSel=e.target.value;raceId=null;load
 $('#saionji').addEventListener('click',copySaionji);
 $('#venue').addEventListener('change',e=>{jcdSel=+e.target.value;LS.set('jcd',jcdSel);raceId=null;renderChips();renderView();});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;raceId=b.dataset.id;renderChips();renderView();});
-var TAB_GROUPS={g1:['nigel','nige','self'],g2:['tobu','toku'],g3:['yoso','kin','ike'],g4:['man','pl','rec']};
+var TAB_GROUPS={g1:['nigel','nige'],g2:['tobu','toku','self'],g3:['yoso','kin','ike'],g4:['man','pl','rec']};
 function tabLabel(v){const b=document.getElementById('tab-'+v);return b?b.textContent.trim():v;}
 function updGroups(){if(!TAB_GROUPS)return;document.querySelectorAll('.tabs .grp').forEach(b=>{const on=TAB_GROUPS[b.dataset.grp].includes(view);b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.querySelector('small').textContent=on?tabLabel(view):'';});}
 document.querySelectorAll('.tabs .grp').forEach(b=>b.addEventListener('click',()=>{const m=$('#tabmenu'),g=b.dataset.grp;
