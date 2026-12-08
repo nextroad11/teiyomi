@@ -28,6 +28,7 @@ jobs:
           python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
           D=$(cat study/dates.txt)
           node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D
+          ALERT_TEST=1 NTFY_TOPIC= NTFY_TOPIC_KIN= node scraper/alert.js data /tmp/plain 20261208 2>&1 | grep -A8 '逃げレース' || true  # 試し（12/9）
           python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json
           if [ -f study/ike_dates.txt ]; then
             node scraper/study_ike.js data /tmp/plain /tmp/out/ike.json $(cat study/ike_dates.txt)
