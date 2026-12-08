@@ -85,7 +85,7 @@ main.wrap>*{min-width:0}main.wrap section>div>*{min-width:0}.meetbar select{max-
 .hitbadge{display:inline-block;background:var(--good);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;margin-left:4px}
 .foot-cell{white-space:nowrap;text-align:center}
 .tablebox{max-width:100%;overflow-x:auto}
-#v-yoso>div>*,#v-self>div>*{min-width:0}.foot-cell span{display:block;font-size:11px;color:var(--muted)}
+#v-yoso>div>*,:is(#v-self,#v-nige)>div>*{min-width:0}.foot-cell span{display:block;font-size:11px;color:var(--muted)}
 .fg{font-size:16px}.fg-up{color:var(--good)}.fg-dn{color:var(--ana)}.fg-mid{color:var(--muted)}
 .tenkai{display:grid;gap:14px}
 .slit svg{width:100%;height:auto;display:block}
@@ -237,7 +237,7 @@ table.card.cdv{table-layout:fixed;width:100%;min-width:0}.card.cdv th,.card.cdv 
 .toku-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:center;gap:6px 10px;margin:2px 0 6px}.toku-pick>.sub{grid-column:1/-1;font-size:12px;color:var(--muted);margin:0}
 .hd-pie{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0 2px}.pie{width:132px;height:132px;border-radius:50%;position:relative;flex:none;box-shadow:0 0 0 1px var(--line)}.pie span{position:absolute;inset:30px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1.1}.pie span small{font-size:10px;font-weight:600;color:var(--muted)}
 .pie-lg{list-style:none;margin:0;padding:0;flex:1 1 100%;font-size:14px}.hd-pie .pie{margin:0 auto}.pie-lg li>span.bn{flex:none}.pie-lg li .cb{display:inline-flex;align-items:center;gap:3px;flex:none;min-width:84px;white-space:nowrap}.pie-lg li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--line)}.pie-lg li i{width:10px;height:10px;border-radius:2px;flex:none;box-shadow:0 0 0 1px var(--line)}.pie-lg li b{margin-left:auto;font-family:var(--f-num);min-width:44px;text-align:right}.pie-lg li.top b{color:var(--good)}.pie-lg li em{font-style:normal;font-family:var(--f-num);color:var(--muted);font-size:12px;min-width:62px;text-align:right}.pie-lg li u{text-decoration:none;font-family:var(--f-num);font-size:12px;min-width:56px;text-align:right;color:var(--muted)}.pie-lg li u.up{color:var(--good);font-weight:700}.pie-lg li u.dn{color:var(--ana)}.pie-lg li.hd{font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}.pie-lg li.hd b{font-family:inherit;font-weight:600}
-.tbp .hd-t td,.tbp .hd-t th{padding-left:3px;padding-right:3px}.tbp .hd-t th{vertical-align:middle}.tbp .hd-t td,.tbp .hd-t th{text-align:center!important}#v-self table th,#v-self table td{text-align:center!important}#v-self .hdp .hd-t td:first-child{text-align:left!important;padding-left:10px}#v-self table.card{min-width:0}#v-self .pie-lg li i{margin-left:auto;margin-right:-4px}#v-self .pie-lg li .cb{flex:none;margin-right:auto}#v-self .pie-lg li.hd .cb{flex:1 1 auto;margin-right:0;justify-content:center}#v-self .pie-lg li b,#v-self .pie-lg li em,#v-self .pie-lg li u{text-align:center;margin-left:0;width:60px;min-width:60px}#v-self .pie-lg li.hd>span:first-child{flex:1 1 auto;text-align:center;padding-left:16px}#v-self .card td,#v-self .card th{padding:5px 2px;font-size:11px;letter-spacing:0;line-height:1.3}#v-self .card th{white-space:normal}#v-self .card td small,#v-self .card td em{font-size:9px}.tbp .hd-t td:nth-child(n+3),.tbp .hd-t th:nth-child(n+3){font-size:.78em;letter-spacing:-.02em;white-space:nowrap}.tbp .hd-t td:first-child,.tbp .hd-t th:first-child{font-size:.78em}.tbp tr[data-cut] td{border-bottom:2px solid var(--muted)}.tb-hit td{background:color-mix(in srgb,var(--good) 14%,transparent)}.tbp .nums{display:inline-flex;align-items:center;gap:2px}.hd-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.hd-btn{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:700}.hd-btn small{font-weight:400;font-size:10px;color:var(--muted)}.hd-btn.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}.hd-btn.on small{color:var(--surface);opacity:.8}.hd-top{font-weight:800;color:var(--good)}.hd-t{width:100%;border-collapse:collapse;font-size:14px}.hd-t th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.hd-t th:first-child{text-align:left}.hd-t td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}.hd-t td.n{text-align:right;font-family:var(--f-num)}
+.tbp .hd-t td,.tbp .hd-t th{padding-left:3px;padding-right:3px}.tbp .hd-t th{vertical-align:middle}.tbp .hd-t td,.tbp .hd-t th{text-align:center!important}:is(#v-self,#v-nige) table th,:is(#v-self,#v-nige) table td{text-align:center!important}:is(#v-self,#v-nige) .hdp .hd-t td:first-child{text-align:left!important;padding-left:10px}:is(#v-self,#v-nige) table.card{min-width:0}:is(#v-self,#v-nige) .pie-lg li i{margin-left:auto;margin-right:-4px}:is(#v-self,#v-nige) .pie-lg li .cb{flex:none;margin-right:auto}:is(#v-self,#v-nige) .pie-lg li.hd .cb{flex:1 1 auto;margin-right:0;justify-content:center}:is(#v-self,#v-nige) .pie-lg li b,:is(#v-self,#v-nige) .pie-lg li em,:is(#v-self,#v-nige) .pie-lg li u{text-align:center;margin-left:0;width:60px;min-width:60px}:is(#v-self,#v-nige) .pie-lg li.hd>span:first-child{flex:1 1 auto;text-align:center;padding-left:16px}:is(#v-self,#v-nige) .card td,:is(#v-self,#v-nige) .card th{padding:5px 2px;font-size:11px;letter-spacing:0;line-height:1.3}:is(#v-self,#v-nige) .card th{white-space:normal}:is(#v-self,#v-nige) .card td small,:is(#v-self,#v-nige) .card td em{font-size:9px}.tbp .hd-t td:nth-child(n+3),.tbp .hd-t th:nth-child(n+3){font-size:.78em;letter-spacing:-.02em;white-space:nowrap}.tbp .hd-t td:first-child,.tbp .hd-t th:first-child{font-size:.78em}.tbp tr[data-cut] td{border-bottom:2px solid var(--muted)}.tb-hit td{background:color-mix(in srgb,var(--good) 14%,transparent)}.tbp .nums{display:inline-flex;align-items:center;gap:2px}.hd-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.hd-btn{display:flex;flex-direction:column;align-items:center;min-width:44px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:700}.hd-btn small{font-weight:400;font-size:10px;color:var(--muted)}.hd-btn.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}.hd-btn.on small{color:var(--surface);opacity:.8}.hd-top{font-weight:800;color:var(--good)}.hd-t{width:100%;border-collapse:collapse;font-size:14px}.hd-t th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}.hd-t th:first-child{text-align:left}.hd-t td{padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}.hd-t td.n{text-align:right;font-family:var(--f-num)}
 .man-badge{font-size:12px;font-weight:800;color:#fff;background:var(--ana);border-radius:999px;padding:1px 9px}
 .tag-stack{display:flex;flex-wrap:wrap;gap:4px 6px;flex-basis:100%}.tag-stack .brk{flex-basis:100%;height:0}
 .cancel-tag{font-size:12px;font-weight:700;color:#b42318;background:#fdecea;border-radius:999px;padding:1px 8px}
@@ -395,13 +395,15 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
 <header class="top"><div class="wrap">
   <h1 class="brand">艇読みAI <small>BOATRACE ANALYZER</small></h1>
   <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-nigel" aria-selected="false" data-view="nigel">逃げレース</button><!-- 12/8 殿 -->
+    <button role="tab" id="tab-nige" aria-selected="false" data-view="nige">イン逃げ</button>
+    <button role="tab" id="tab-tobu" aria-selected="false" data-view="tobu">穴レース</button>
+    <button role="tab" id="tab-toku" aria-selected="false" data-view="toku">特別戦</button>
+    <button role="tab" id="tab-self" aria-selected="false" data-view="self">イン飛び</button><!-- 12/8 殿：「自分で予想」→「イン飛び」に名前を変え、隣に同じ形の「イン逃げ」ページ -->
     <button role="tab" id="tab-yoso" aria-selected="true" data-view="yoso">予想</button>
     <button role="tab" id="tab-kin" aria-selected="false" data-view="kin">特別戦予想</button>
     <button role="tab" id="tab-ike" aria-selected="false" data-view="ike">池予想</button>
     <button role="tab" id="tab-table" aria-selected="false" data-view="table" hidden>出走表</button><!-- 12/1 殿：出走表・B級ウォッチのページはなくす（データは今節ST・前日までの足で使うので読み込みは残す） -->
-    <button role="tab" id="tab-self" aria-selected="false" data-view="self">自分で予想</button>
-    <button role="tab" id="tab-tobu" aria-selected="false" data-view="tobu">穴レース</button>
-    <button role="tab" id="tab-toku" aria-selected="false" data-view="toku">特別戦</button>
     <button role="tab" id="tab-bw" aria-selected="false" data-view="bw" hidden>B級ウォッチ</button>
     <button role="tab" id="tab-man" aria-selected="false" data-view="man">万舟</button>
     <button role="tab" id="tab-pl" aria-selected="false" data-view="pl">選手</button>
@@ -431,6 +433,8 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
   <section id="v-pl" hidden></section>
   <section id="v-table" hidden></section>
   <section id="v-self" hidden></section>
+  <section id="v-nige" hidden></section>
+  <section id="v-nigel" hidden></section>
   <section id="v-rec" hidden></section>
   <p class="disclaim">確率は公式の出走表・直前情報から計算した推定値で、的中を保証するものではありません。舟券は20歳から、無理のない金額で。データ出典：BOAT RACE オフィシャルウェブサイト。</p>
 </main>
@@ -970,7 +974,7 @@ function nigeBet6(a){const c1=a.combos.filter(c=>c.k[0]==='1');const p1=c1.reduc
   const S2=Object.keys(m2).sort((x,y)=>m2[y]-m2[x]).slice(0,3);if(S2.length<3)return null;
   const ex=Object.keys(m3).filter(b=>!S2.includes(b)).sort((x,y)=>m3[y]-m3[x])[0];if(!ex)return null;const S3=[...S2,ex];
   const t=c1.filter(c=>S2.includes(c.k[2])&&S3.includes(c.k[4])).sort((x,y)=>y.pAi-x.pAi);if(t.length!==9)return null;
-  const ks=t.map(c=>c.k);return {keys:ks,p:t.reduce((s,c)=>s+c.pAi,0),n:9,label:`1-${S2.join('')}-${[...S3].sort().join('')}`,six:true};}
+  const ks=t.map(c=>c.k);return {keys:ks,p:t.reduce((s,c)=>s+c.pAi,0),n:9,label:`1-${[...S2].sort().join('')}-${[...S3].sort().join('')}`,six:true};}
 function nigeBet(a){const c1=a.combos.filter(c=>c.k[0]==='1');const p1=c1.reduce((t,c)=>t+c.pAi,0);if(p1<0.60)return null;const t=[...c1].sort((x,y)=>y.pAi-x.pAi);if(t.length<2||(t[0].pAi+t[1].pAi)/p1<0.4716)return null;return {keys:[t[0].k],p:t[0].pAi,n:1,label:t[0].k};}
 function rollPlans(){ // 1日2本まで。2本目は1本目と別のレースで、同じ決まりで組む（並行して走る）
   const list=races.filter(r=>r.deadline&&A(r)).sort((x,y)=>toMin(x.deadline)-toMin(y.deadline)),used=new Set(),out=[];
@@ -991,7 +995,7 @@ function rollSim(legs){ // 結果が出ていれば、払戻を全部次へ入�
   legs.forEach((L,i)=>{p*=L.f.p;const res=resultOf(L.r);
     if(i===0&&L.f.six){if(L.od&&L.f.keys.every(k=>L.od.o[k])){const S=allocEven(L.f.keys,L.od.o,ROLL2_SIX.budget);L.st=S.st;L.stake=S.tot;}else{const u=Math.floor(ROLL2_SIX.budget/L.f.keys.length/100)*100;L.st=Object.fromEntries(L.f.keys.map(k=>[k,u]));L.stake=u*L.f.keys.length;}}
     else if(i===0){if(L.solid&&L.od&&L.f.keys.every(k=>L.od.o[k])){const S=splitAll(L.f.keys,L.od.o,ROLL_START);L.stake=S.tot;L.st=S.st;}else{const u=PERSONS.ike.unit(L.f.n);L.stake=L.f.n*u;L.st=Object.fromEntries(L.f.keys.map(k=>[k,u]));}}
-    else if(alive&&money!=null&&L.od){const S=splitAll(L.f.keys,L.od.o,money);L.stake=S.tot;L.st=S.st;}
+    else if(alive&&money!=null&&L.od){const S=L.f.six&&L.f.keys.every(k=>L.od.o[k])?allocEven(L.f.keys,L.od.o,Math.floor(money/100)*100):splitAll(L.f.keys,L.od.o,money);L.stake=S.tot;L.st=S.st;}
     if(!alive){L.state='—';return;}
     if(!res||!res.order){L.state='これから';money=null;alive=false;L.pending=true;return;}
     if(L.st&&L.f.keys.includes(res.order)){money=Math.round(L.st[res.order]*res.payout/100);L.state=`的中 ${res.order} → ${money.toLocaleString()}円`;}else{alive=false;money=0;L.state=`外れ（${res.order}）`;}});
@@ -1317,7 +1321,7 @@ let picks=LS.get('picks',{}), exMan=LS.get('ex',{}), resMan=LS.get('res',{}), hi
 
 /* ============ 状態とデータ ============ */
 let dates=[], dateSel=null, races=[], jcdSel=null, raceId=null, view=LS.get('view','yoso');
-if(!['yoso','kin','ike','self','tobu','toku','man','pl','rec'].includes(view))view='yoso';
+if(!['yoso','kin','ike','self','nige','nigel','tobu','toku','man','pl','rec'].includes(view))view='yoso';
 const calc={mode:'form',sel:[new Set([1]),new Set([2,3]),new Set([2,3,4])],stake:100};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1404,9 +1408,9 @@ function renderChips(){
 }
 const cur=()=>races.find(r=>r.id===raceId)||null;
 function renderView(){
-  ['yoso','kin','ike','table','self','bw','tobu','toku','man','pl','rec'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});
+  ['yoso','kin','ike','table','self','nige','nigel','bw','tobu','toku','man','pl','rec'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});
   $('#chips').hidden=view==='rec'||view==='tobu'||view==='toku'||view==='pl'||view==='bw'||view==='man';
-  if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='table')renderTable();else renderRec();
+  if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='nige')renderSelf(true);else if(view==='nigel')renderNigeList();else if(view==='table')renderTable();else renderRec();
 }
 const emptyState=()=>`<div class="empty"><b>この日のレースデータはまだありません。</b><br>毎朝7時ごろに、その日の全場の出走表を自動で取り込みます。</div>`;
 const WIND=['','北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
@@ -1728,6 +1732,41 @@ function renderTobu(kind='ana'){
   el.querySelectorAll('.seg:not(.seg-a) button').forEach(b=>b.addEventListener('click',()=>{if(TK){tokuSort=b.dataset.s;LS.set('tokuSort',tokuSort);}else{tobuSort=b.dataset.s;LS.set('tobuSort',tobuSort);}renderTobu(kind);}));
   el.querySelectorAll('.ana-card').forEach(b=>b.addEventListener('click',()=>{const r=races.find(x=>x.id===b.dataset.id);if(!r)return;
     jcdSel=r.jcd;LS.set('jcd',jcdSel);raceId=r.id;view='self'; /* 11/26 殿：特別戦は自分で予想へ・11/30 穴レースも自分で予想へ */LS.set('view',view);const s2=$('#venue');if(s2)s2.value=String(jcdSel);renderChips();renderView();window.scrollTo(0,0);}));
+}
+
+// 12/8 殿：「逃げレース」ページ。AIのイン逃げ見込み（1号艇1着の確率の合計）60%以上のレースを締切順に並べ、転がし②と同じ9点（1-◯◯◯-◯◯◯◯）と、
+// 12,000円をどの目が当たっても同じくらい戻るように配分したときの払戻を出す。押すと「イン逃げ」ページへ。
+function renderNigeList(){
+  const el=$('#v-nigel');if(!races.length){el.innerHTML=emptyState();return;}
+  const pc=v=>Math.round(v*100)+'%',hasOdds=ODDS.date===dateSel;
+  const rows=[];for(const r of races){let a=null;try{a=A(r);}catch(_){}if(!a||!a.combos)continue;
+    const p1=a.combos.reduce((t,c)=>t+(c.k[0]==='1'?c.pAi:0),0);if(p1<0.60)continue;
+    const b=nigeBet6(a);const od=hasOdds?oddsOf(r):null,res=resultOf(r);
+    let S=null,m=null;if(b&&od&&b.keys.every(k=>od.o[k])){m=1/b.keys.reduce((t,k)=>t+1/od.o[k],0);S=allocEven(b.keys,od.o,ROLL2_SIX.budget);}
+    const ret=res&&res.order&&S?(b.keys.includes(res.order)?Math.round(S.st[res.order]*res.payout/100):0):null;
+    rows.push({r,a,p1,b,od,S,m,res,ret});}
+  rows.sort((x,y)=>(!!x.r.cancel-!!y.r.cancel)||(x.r.deadline||'').localeCompare(y.r.deadline||'')||x.r.jcd-y.r.jcd);
+  const done=rows.filter(x=>x.ret!=null&&x.m>=1),hit=done.filter(x=>x.ret>0),inv=done.length*ROLL2_SIX.budget,back=done.reduce((t,x)=>t+x.ret,0);
+  const nige=rows.filter(x=>x.res&&x.res.order),nOK=nige.filter(x=>x.res.order[0]==='1').length;
+  const card=x=>{const r=x.r,res=x.res,b1=(r.boats||[]).find(q=>q.waku===1)||{};
+    return `<button class="ana-card" data-id="${esc(r.id)}">
+      <div class="ana-head"><b>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</b>${r.cancel?`<span class="cancel-tag">${esc(r.cancel)}</span>`:`<span>${esc(r.deadline||'')}</span>`}
+        <span class="tag">${esc((r.name||'').trim())}</span>
+        <span class="toku-one">${bn(1)} ${esc(b1.name||'')}<span class="cls">${esc(b1.cls||'')}</span></span>
+        <span class="tag-stack"><span class="tag">イン逃げ見込み ${pc(x.p1)}</span>${x.b?`<span class="tag">9点で当たる見込み ${pc(x.b.p)}</span>`:''}</span>
+        ${res&&res.order?`<span class="ana-res${res.order[0]==='1'?'':' man'}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}</div>
+      ${x.b?`<p class="ana-form">9点：<b>${esc(x.b.label)}</b>${x.m!=null?`・合成${x.m.toFixed(1)}倍${x.m<1?'（1倍未満：当たっても損）':`・12,000円を配分すると当たって約${Math.min(...x.b.keys.map(k=>Math.floor(x.S.st[k]*x.od.o[k]))).toLocaleString()}円`}`:'・オッズ待ち'}${x.ret!=null&&x.m>=1?(x.ret>0?`　<span class="hitbadge">🎯 的中 ${x.ret.toLocaleString()}円</span>`:'　<b>外れ</b>'):''}</p>`:''}
+    </button>`;};
+  el.innerHTML=`<div style="display:grid;gap:12px">
+    <div class="panel"><h3>逃げレース（${dateSel.slice(4,6)}/${dateSel.slice(6)}、${rows.length}R）</h3>
+      <p class="sub">AIのイン逃げ見込み（1号艇が1着になる確率）が60%以上のレースです。展示が出たら展示込みで計算し直します。買い目は転がし②と同じ9点（2着はAIの上位3艇、3着はその3艇＋1艇）。押すと「イン逃げ」ページを開きます。</p>
+      ${nige.length?`<p class="sub">結果が出た${nige.length}Rのうち、1号艇が1着は${nOK}R（${pc(nOK/nige.length)}）。9点を12,000円ずつ配分で買った場合（合成1倍以上のレースだけ）：${done.length}R・的中${hit.length}・${inv.toLocaleString()}円→${back.toLocaleString()}円${inv?`（${pc(back/inv)}）`:''}。参考の数字で、買うおすすめではありません。</p>`:''}
+    </div>
+    ${rows.length?rows.map(card).join(''):'<div class="panel"><p class="sub">この日は、イン逃げ見込み60%以上のレースがありません。</p></div>'}
+  </div>`;
+  el.querySelectorAll('.ana-card').forEach(b=>b.addEventListener('click',()=>{const r=races.find(x=>x.id===b.dataset.id);if(!r)return;
+    jcdSel=r.jcd;LS.set('jcd',jcdSel);raceId=r.id;view='nige';LS.set('view',view);const s2=$('#venue');if(s2)s2.value=String(jcdSel);renderChips();renderView();window.scrollTo(0,0);}));
+  if(!hasOdds)loadOdds().then(()=>{if(view==='nigel')renderNigeList();});
 }
 
 // ---------------------------------------------------------------- スリット予測・展開予想
@@ -2174,15 +2213,15 @@ function headHtml(r,a){
 }
 // 12/4 殿：先頭艇別の下に、イン飛び（1号艇が1着を逃す）の目を発生確率の高い順に、締切前オッズと並べて出す。
 // 18点（12/4 殿「18点お願い」。上から12点が特別戦予想・穴予想（AI）が12/5から買う形と同じ並び）。上から順に買ったときの確率の合計と合成オッズも出す
-function tobiTopHtml(r,a){
+function tobiTopHtml(r,a,nige){ // nige=true は1号艇1着の目（イン逃げページ）
   if(!a||!a.combos||!a.combos.length)return '';
-  const c0=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi).slice(0,18);if(!c0.length)return '';
+  const c0=a.combos.filter(c=>nige?c.k[0]==='1':c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi).slice(0,18);if(!c0.length)return '';
   // 12/4 殿：上位12点は1着・2着でそろえて並べる（1着はAIの1着率が高い艇から、2着・3着は番号順）。13〜18点目は発生確率の順のまま。「順」は確率の順位
   const rk={};c0.forEach((c,i)=>rk[c.k]=i+1);
   const pw={};a.boats.forEach(b=>pw[b.waku]=b.pWin);
   const cs=c0.slice(0,12).sort((x,y)=>(pw[y.k[0]]-pw[x.k[0]])||(x.k[0]-y.k[0])||(x.k[2]-y.k[2])||(x.k[4]-y.k[4])).concat(c0.slice(12));
   const od=ODDS.date===dateSel?oddsOf(r):null,res=resultOf(r);
-  const pT=a.combos.reduce((t,c)=>t+(c.k[0]!=='1'?c.pAi:0),0);
+  const pT=a.combos.reduce((t,c)=>t+((nige?c.k[0]==='1':c.k[0]!=='1')?c.pAi:0),0);
   // 12/5 殿：「発生確率順」と「買い目順」（上の12点を1着・2着でそろえた並び）を切り替えるボタン。選んだ方を覚えておく
   const ord=LS.get('tobiOrd','kaime');
   // 12/7 殿：オッズの横に、上位12点へ12,000円を配分した例（どの目が当たっても同じくらい戻るように100円単位。特別戦予想は12/7からこの配分で買う）
@@ -2191,8 +2230,8 @@ function tobiTopHtml(r,a){
   const body=(cs,key)=>{let cp=0,ci=0,ok=true;
   return `<tbody data-ord="${key}"${key===ord?'':' hidden'}>`+cs.map((c,i)=>{const o=od&&od.o[c.k];cp+=c.pAi;if(o)ci+=1/o;else ok=false;const m=ok&&ci?1/ci:null;
     return `<tr${res&&res.order===c.k?' class="tb-hit"':''}${i===11&&cs.length>12?' data-cut="1"':''}><td class="n">${rk[c.k]}</td><td><span class="nums">${comboHtml(c.k)}</span></td><td class="n"><b>${pct(c.pAi)}</b></td><td class="n">${o?o:'-'}</td><td class="n">${AL&&AL.st[c.k]?AL.st[c.k].toLocaleString():'-'}</td><td class="n">${pct(cp)}</td><td class="n${m!=null&&m>=5?' hd-top':''}">${m!=null?m.toFixed(1)+'倍':'-'}</td></tr>`;}).join('')+'</tbody>';};
-  return `<div class="panel tbp"><h3>イン飛びの発生確率が高い買い目</h3>
-    <p class="sub">1号艇が1着を逃したときの目を、AIの発生確率が高い18点（1号艇が1着を逃す確率 ${pct(pT)}）。オッズは${od?od.kind:'まだありません（締切15分前ごろから）'}。</p>
+  return `<div class="panel tbp"><h3>${nige?'イン逃げ':'イン飛び'}の発生確率が高い買い目</h3>
+    <p class="sub">${nige?`1号艇が1着のときの目を、AIの発生確率が高い18点（1号艇が1着になる確率 ${pct(pT)}）`:`1号艇が1着を逃したときの目を、AIの発生確率が高い18点（1号艇が1着を逃す確率 ${pct(pT)}）`}。オッズは${od?od.kind:'まだありません（締切15分前ごろから）'}。</p>
     <div class="hd-seg">${[['kaime','買い目順'],['prob','発生確率順']].map(([k,l])=>`<button type="button" class="hd-btn tb-ord${k===ord?' on':''}" data-ord="${k}">${l}</button>`).join('')}</div>
     <div class="tablebox"><table class="hd-t"><thead><tr><th>順</th><th style="text-align:center;font-size:.78em">買い目</th><th style="text-align:center">確率</th><th>オッズ</th><th style="text-align:center">配分</th><th>累計</th><th style="text-align:center">合成</th></tr></thead>${body(cs,'kaime')}${body(c0,'prob')}</table></div>
     ${AL?`<p class="sub">配分の例：上の12点に12,000円を、どの目が当たっても同じくらい戻るように100円単位で分けると計${AL.tot.toLocaleString()}円・当たると約${alRet.toLocaleString()}円（12点の合成オッズ${(1/k12.reduce((t,k)=>t+1/od.o[k],0)).toFixed(1)}倍）。</p>`:''}
@@ -2300,7 +2339,7 @@ function renderYoso(){
         :`<p class="sub">穴のフォーメーションが組めませんでした。</p>`}</div>
     </div>
     <div id="j-are">${areHtml(r,a,res)}</div>
-    <div class="panel" id="j-slit"><h3>スリット予測</h3><p class="sub">右ほど早いスタート。「凹」は両隣より遅れる予測、「先」は内より早い予測。展開予想・足評価・オリジナル展示は「自分で予想」タブに。</p>${slitSvg(tenkaiOf(r,a))}</div>
+    <div class="panel" id="j-slit"><h3>スリット予測</h3><p class="sub">右ほど早いスタート。「凹」は両隣より遅れる予測、「先」は内より早い予測。展開予想・足評価・オリジナル展示は「イン飛び」「イン逃げ」タブに。</p>${slitSvg(tenkaiOf(r,a))}</div>
     <div id="j-plan">${planHtml(a,res)}</div>
     <div class="panel" id="j-rec">
       <h3>このレースの記録</h3>
@@ -2426,7 +2465,7 @@ function renderTable(){
           </tr>`}).join('')}</tbody></table></div>
       ${konItemsTable(r,a)}
       ${STATS&&STATS.cbase?`<div class="st-km cdata">${oneLossHtml(r,a)}${outerWinHtml(r,a)}</div>`:''}
-      <p class="hint">今節STは、この開催でここまでに走った本番の平均ST（今日の終わったレースも含む）と、6艇中で何番目に早かったかの平均。前日までの足は、この開催の前日までの展示・オリジナル展示を開催全体でまとめた足スコアの、開催の全選手の中での順位（上位10%がS、25%までA、45%までB、70%までC、残りD。色は順位で 1〜10位 青・11〜20位 黄色・21〜35位 ピンク・36位〜 赤）。下の「足の内訳」は、一周・まわり足・直線・展示それぞれの開催内の順位。初日は「初日」と出ます。当日の展示タイム・足評価・オリジナル展示・コース別データは「自分で予想」タブに。</p>
+      <p class="hint">今節STは、この開催でここまでに走った本番の平均ST（今日の終わったレースも含む）と、6艇中で何番目に早かったかの平均。前日までの足は、この開催の前日までの展示・オリジナル展示を開催全体でまとめた足スコアの、開催の全選手の中での順位（上位10%がS、25%までA、45%までB、70%までC、残りD。色は順位で 1〜10位 青・11〜20位 黄色・21〜35位 ピンク・36位〜 赤）。下の「足の内訳」は、一周・まわり足・直線・展示それぞれの開催内の順位。初日は「初日」と出ます。当日の展示タイム・足評価・オリジナル展示・コース別データは「イン飛び」「イン逃げ」タブに。</p>
     </div>
   </div>`;
   el.querySelectorAll('.pl-link').forEach(x=>x.addEventListener('click',()=>openPlayer(x.dataset.t)));
@@ -2437,8 +2476,8 @@ function renderOdds(){
   const a=A(r); if(!a){el.innerHTML=`<div class="empty">このレースは出走データが不完全です。</div>`;return;}
   el.innerHTML=`<div style="display:grid;gap:14px">${raceHead(r,a)}${oddsHtml(r,a)}</div>`;
 }
-function renderSelf(){
-  const el=$('#v-self'), r=cur();
+function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ形で、買い目の表だけ1号艇1着の目）
+  const el=$(nige?'#v-nige':'#v-self'), r=cur();$(nige?'#v-self':'#v-nige').innerHTML='';
   if(!r){el.innerHTML=emptyState();return;}
   const a=A(r); if(!a){el.innerHTML=`<div class="empty">このレースは出走データが不完全です。</div>`;return;}
   const lv=LEVEL[a.level], p=pk(r.id), res=resultOf(r), bf=r.before||{};
@@ -2448,11 +2487,11 @@ function renderSelf(){
   el.innerHTML=`<div style="display:grid;gap:18px">
     ${summaryHtml(r,a,res)}
     ${windKmHtml(r.before,r.jcd,r.venue||VENUES[r.jcd])}
-    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],['s-head','先頭艇別'],['s-tobi','イン飛び'],['s-ori','オリ展'],['s-tenkai','展開']])}
+    ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],['s-head','先頭艇別'],['s-tobi',nige?'イン逃げ':'イン飛び'],['s-ori','オリ展'],['s-tenkai','展開']])}
     <div id="s-course">${courseHtml(r,a)}</div>
     <div id="s-ashi">${ashiHtml(r,a)}</div>
     <div id="s-head">${headHtml(r,a)}</div>
-    <div id="s-tobi">${tobiTopHtml(r,a)}</div>
+    <div id="s-tobi">${tobiTopHtml(r,a,nige)}</div>
     <div id="s-ori">${oriHtml(r,a)}</div>
     <div id="s-tenkai">${tenkaiHtml(r,a)}</div>
     <div class="comment">
@@ -2462,12 +2501,12 @@ function renderSelf(){
   </div>`;
   el.querySelectorAll('.pl-link').forEach(x=>x.addEventListener('click',()=>openPlayer(x.dataset.t)));
   el.querySelectorAll('.jump a').forEach(a=>{const t=document.getElementById(a.dataset.jump);if(!t||!t.textContent.trim())a.remove();});
-  $('#ask').addEventListener('click',()=>copyForClaude(r,a));
-  if(ODDS.date!==dateSel){const id=r.id;loadOdds().then(()=>{if(view==='self'&&cur()&&cur().id===id)renderSelf();});}
+  el.querySelector('#ask').addEventListener('click',()=>copyForClaude(r,a));
+  if(ODDS.date!==dateSel){const id=r.id,v0=view;loadOdds().then(()=>{if(view===v0&&cur()&&cur().id===id)renderSelf(nige);});}
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='182';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='186';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
