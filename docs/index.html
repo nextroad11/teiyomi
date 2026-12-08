@@ -395,15 +395,15 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
 <header class="top"><div class="wrap">
   <h1 class="brand">艇読みAI <small>BOATRACE ANALYZER</small></h1>
   <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-nigel" aria-selected="false" data-view="nigel">逃げレース</button><!-- 12/8 殿 -->
+    <button role="tab" id="tab-nige" aria-selected="false" data-view="nige">イン逃げ</button>
+    <button role="tab" id="tab-tobu" aria-selected="false" data-view="tobu">穴レース</button>
+    <button role="tab" id="tab-toku" aria-selected="false" data-view="toku">特別戦</button>
+    <button role="tab" id="tab-self" aria-selected="false" data-view="self">イン飛び</button><!-- 12/8 殿：「自分で予想」→「イン飛び」に名前を変え、隣に同じ形の「イン逃げ」ページ -->
     <button role="tab" id="tab-yoso" aria-selected="true" data-view="yoso">予想</button>
     <button role="tab" id="tab-kin" aria-selected="false" data-view="kin">特別戦予想</button>
     <button role="tab" id="tab-ike" aria-selected="false" data-view="ike">池予想</button>
     <button role="tab" id="tab-table" aria-selected="false" data-view="table" hidden>出走表</button><!-- 12/1 殿：出走表・B級ウォッチのページはなくす（データは今節ST・前日までの足で使うので読み込みは残す） -->
-    <button role="tab" id="tab-self" aria-selected="false" data-view="self">イン飛び</button><!-- 12/8 殿：「自分で予想」→「イン飛び」に名前を変え、隣に同じ形の「イン逃げ」ページ -->
-    <button role="tab" id="tab-nige" aria-selected="false" data-view="nige">イン逃げ</button>
-    <button role="tab" id="tab-nigel" aria-selected="false" data-view="nigel">逃げレース</button><!-- 12/8 殿 -->
-    <button role="tab" id="tab-tobu" aria-selected="false" data-view="tobu">穴レース</button>
-    <button role="tab" id="tab-toku" aria-selected="false" data-view="toku">特別戦</button>
     <button role="tab" id="tab-bw" aria-selected="false" data-view="bw" hidden>B級ウォッチ</button>
     <button role="tab" id="tab-man" aria-selected="false" data-view="man">万舟</button>
     <button role="tab" id="tab-pl" aria-selected="false" data-view="pl">選手</button>
@@ -2506,7 +2506,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='185';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='186';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
