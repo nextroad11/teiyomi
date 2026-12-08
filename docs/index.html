@@ -1797,8 +1797,7 @@ function nigeSelHtml(){ // 逃げレースページの上に出す「選定レ�
     ${list(selY)}${sum(selY)}</div>
     <div class="panel"><h3>選定レース（特別戦、${selT.length}R）</h3>
     <p class="sub">決まり（12/1の画面から表示・12/9から記録）：SG・G1・G2を除く特選・特賞・選抜などの特別戦で、AIの負ける確率35%以下、1-abc-abcの6点の合成オッズ2.5倍以上（まくりアラートは見ない。準優・優勝戦は選ばない）。1点2,000円（計12,000円）で買ったことにして記録します。</p>
-    ${list(selT)}${sum(selT)}
-    ${wait.length?`<details><summary class="sub">展示・オッズ待ちの候補 ${wait.length}R</summary><ul class="sub" style="list-style:none;padding:0;margin:6px 0;display:grid;gap:4px">${wait.map(row).join('')}</ul></details>`:''}</div>`;}
+    ${list(selT)}${sum(selT)}</div>`;}
 // 12/8 殿：「逃げレース」ページ。AIのイン逃げ見込み（1号艇1着の確率の合計）60%以上のレースを締切順に並べ、転がし②と同じ9点（1-◯◯◯-◯◯◯◯）と、
 // 12,000円をどの目が当たっても同じくらい戻るように配分したときの払戻を出す。押すと「イン逃げ」ページへ。
 function renderNigeList(){
@@ -1822,13 +1821,8 @@ function renderNigeList(){
         ${res&&res.order?`<span class="ana-res${res.order[0]==='1'?'':' man'}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}</div>
       ${x.b?`<p class="ana-form">9点：<b>${esc(x.b.label)}</b>${x.m!=null?`・合成${x.m.toFixed(1)}倍${x.m<1?'（1倍未満：当たっても損）':`・12,000円を配分すると当たって約${Math.min(...x.b.keys.map(k=>Math.floor(x.S.st[k]*x.od.o[k]))).toLocaleString()}円`}`:'・オッズ待ち'}${x.ret!=null&&x.m>=1?(x.ret>0?`　<span class="hitbadge">🎯 的中 ${x.ret.toLocaleString()}円</span>`:'　<b>外れ</b>'):''}</p>`:''}
     </button>`;};
-  el.innerHTML=`<div style="display:grid;gap:12px">${nigeSelHtml()}
-    <div class="panel"><h3>逃げレース（${dateSel.slice(4,6)}/${dateSel.slice(6)}、${rows.length}R）</h3>
-      <p class="sub">AIのイン逃げ見込み（1号艇が1着になる確率）が60%以上のレースです。展示が出たら展示込みで計算し直します。買い目は転がし②と同じ9点（2着はAIの上位3艇、3着はその3艇＋1艇）。押すと「イン逃げ」ページを開きます。</p>
-      ${nige.length?`<p class="sub">結果が出た${nige.length}Rのうち、1号艇が1着は${nOK}R（${pc(nOK/nige.length)}）。9点を12,000円ずつ配分で買った場合（合成1倍以上のレースだけ）：${done.length}R・的中${hit.length}・${inv.toLocaleString()}円→${back.toLocaleString()}円${inv?`（${pc(back/inv)}）`:''}。参考の数字で、買うおすすめではありません。</p>`:''}
-    </div>
-    ${rows.length?rows.map(card).join(''):'<div class="panel"><p class="sub">この日は、イン逃げ見込み60%以上のレースがありません。</p></div>'}
-  </div>`;
+  // 12/9 殿：選定レース以外は出さない（選定から漏れたレースは見なくていい）
+  el.innerHTML=`<div style="display:grid;gap:12px">${nigeSelHtml()||'<div class="panel"><p class="sub">選定レースは12/1以降の日付で出ます。</p></div>'}</div>`;
   el.querySelectorAll('[data-go]').forEach(g=>g.addEventListener('click',e=>{e.preventDefault();const r=races.find(x=>x.id===g.dataset.go);if(!r)return;
     jcdSel=r.jcd;LS.set('jcd',jcdSel);raceId=r.id;view='nige';LS.set('view',view);const s2=$('#venue');if(s2)s2.value=String(jcdSel);renderChips();renderView();window.scrollTo(0,0);}));
   el.querySelectorAll('.ana-card').forEach(b=>b.addEventListener('click',()=>{const r=races.find(x=>x.id===b.dataset.id);if(!r)return;
@@ -2578,7 +2572,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='197';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='198';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
