@@ -982,6 +982,14 @@ const ROLL2_SIX_FROM='20261209', ROLL2_SIX={budget:12000};
 // SG・G1・G2を除く予選・一般戦で、AIの負ける確率20%以下、1-abc-abcd の9点の合成オッズ1.5倍以上（まくりアラートは見ない）。
 // 1レース目は12,000円、2レース目は払戻を全部、どちらも資金配分。検証：22本・成功12（55%）・回収率140%（前半180%・後半106%、一番大きい当たりを除くと118%）。
 const ROLL2_B_FROM='20261210', ROLL2_B={lose:0.20,minSyn:1.5};
+// 12/9 殿：転がし①を「特別戦版の転がし②」で試す（お金はかけず記録だけ。12/1の画面から表示）。SG・G1・G2を除く特選・特賞・選抜などの特別戦で、
+// AIの負ける確率35%以下、展示が出てまくりアラートなし、1-abc-abcd の9点の合成1.5倍以上。2レース、1レース目12,000円・2レース目は払戻を全部、どちらも資金配分。
+// 検証（11/12〜12/8）：16本・成功8（50%）・回収率109%（前半101%・後半119%、一番大きい当たりを除くと89%）。根拠は弱いので記録で確かめる。
+const ROLL1_TK_FROM='20261201', ROLL1_TK={lose:0.35,minSyn:1.5};
+function roll1OK(r,a,b,od){if(!['ippan','G3','G3b'].includes(r.grade)||raceKind(r)!=='tk')return false;
+  const lose=1-a.combos.reduce((t,c)=>t+(c.k[0]==='1'?c.pAi:0),0);if(lose>ROLL1_TK.lose)return false;
+  if(!(r.before&&r.before.complete))return false;let mk=[];try{mk=makuriHits(r,a);}catch(_){}if(mk.length)return false;
+  if(!od||!b.keys.every(k=>od.o[k]))return false;return 1/b.keys.reduce((t,k)=>t+1/od.o[k],0)>=ROLL1_TK.minSyn;}
 function roll2OK(r,a,b,od){if(!['ippan','G3','G3b'].includes(r.grade)||raceKind(r)!=='yo')return false;
   const lose=1-a.combos.reduce((t,c)=>t+(c.k[0]==='1'?c.pAi:0),0);if(lose>ROLL2_B.lose)return false;
   if(!od||!b.keys.every(k=>od.o[k]))return false;return 1/b.keys.reduce((t,k)=>t+1/od.o[k],0)>=ROLL2_B.minSyn;}
@@ -995,12 +1003,13 @@ function nigeBet(a){const c1=a.combos.filter(c=>c.k[0]==='1');const p1=c1.reduce
 function rollPlans(){ // 1日2本まで。2本目は1本目と別のレースで、同じ決まりで組む（並行して走る）
   const list=races.filter(r=>r.deadline&&A(r)).sort((x,y)=>toMin(x.deadline)-toMin(y.deadline)),used=new Set(),out=[];
   for(let c=0;c<2;c++){const legs=[];let fail=null;
-    for(const kind of (c===0?ROLL_PATTERN:ROLL2_PATTERN)){let L=null;
+    for(const kind of (c===0?(dateSel>=ROLL1_TK_FROM?['tk9','tk9']:ROLL_PATTERN):ROLL2_PATTERN)){let L=null;
       for(const r of list){if(used.has(r.id)||legs.some(x=>x.r===r))continue;if(legs.length&&toMin(r.deadline)<toMin(legs[legs.length-1].r.deadline)+ROLL_GAP)continue;
+        if(kind==='tk9'){const b=nigeBet6(A(r));if(b){const od=oddsOf(r);if(roll1OK(r,A(r),b,od)){L={r,f:b,od,solid:true,nige:true};break;}}continue;}
         if(kind==='ana'){const F=personForms('ike',A(r),r);if(F.a){L={r,f:F.a,od:F.od};break;}}
         else if(kind==='nige'){const six=dateSel>=ROLL2_SIX_FROM;const b=six?nigeBet6(A(r)):nigeBet(A(r));if(b){const od=oddsOf(r);if(dateSel>=ROLL2_B_FROM){if(!roll2OK(r,A(r),b,od))continue;}else if(six&&od&&b.keys.every(k=>od.o[k])&&b.keys.reduce((t,k)=>t+1/od.o[k],0)>1)continue;L={r,f:b,od,solid:true,nige:true};break;}}
         else{const b=solidBet(A(r));if(b){const od=oddsOf(r);if(od&&b.keys.every(k=>od.o[k])&&b.keys.reduce((t,k)=>t+1/od.o[k],0)>=0.97)continue;L={r,f:b,od,solid:true};break;}}}
-      if(!L){fail=`${legs.length+1}レース目にできる${kind==='ana'?'西園寺の穴':kind==='nige'?(dateSel>=ROLL2_B_FROM?'転がし②の条件（予選・一般・負ける20%以下・合成1.5倍以上）に合うレース':dateSel>=ROLL2_SIX_FROM?'イン逃げのレース':'絞れるイン逃げのレース'):'固いレース'}が見つかっていません`;break;}
+      if(!L){fail=`${legs.length+1}レース目にできる${kind==='tk9'?'転がし①の条件（特別戦・負ける35%以下・アラートなし・合成1.5倍以上）に合うレース':kind==='ana'?'西園寺の穴':kind==='nige'?(dateSel>=ROLL2_B_FROM?'転がし②の条件（予選・一般・負ける20%以下・合成1.5倍以上）に合うレース':dateSel>=ROLL2_SIX_FROM?'イン逃げのレース':'絞れるイン逃げのレース'):'固いレース'}が見つかっていません`;break;}
       legs.push(L);}
     if(fail){out.push({legs,need:fail,c});if(!c)continue;break;}
     legs.forEach(L=>used.add(L.r.id));out.push({...rollSim(legs),c});}
@@ -1022,14 +1031,14 @@ function rollOf(r){for(const [i,R] of rollPlans().entries()){const j=(R.legs||[]
 function rollHtml(){
   if(ODDS.date!==dateSel)return '';const RS=rollPlans();
   const card=(R,ci)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px">
-      <b>転がし${'①②'[R.c??ci]}${(R.c??ci)===0?'（3レース・帯狙い）':'（2レース・イン逃げ）'}</b>
+      <b>転がし${'①②'[R.c??ci]}${(R.c??ci)===0?(dateSel>=ROLL1_TK_FROM?'（2レース・特別戦のイン逃げ・記録だけ）':'（3レース・帯狙い）'):'（2レース・イン逃げ）'}</b>
       ${R.legs.map((L,i)=>`<div style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start">
         <span class="pill" style="background:${L.solid?'var(--sunk)':'#fde8e1'}">${i+1}R目・${L.nige?'イン逃げ':L.solid?'固い':'穴'}</span>
         <span><b>${esc(L.r.venue||VENUES[L.r.jcd])} ${L.r.rno}R</b>（${esc(L.r.deadline)}）${esc(L.f.label)}<br><small class="sub">${L.f.n}点・的中見込み${pct(L.f.p)}${L.stake?`・${L.stake.toLocaleString()}円`:''}${L.state?`　${/的中/.test(L.state)?`<span class="hitbadge">${esc(L.state)}</span>`:`<b>${esc(L.state)}</b>`}`:''}</small></span></div>`).join('')}
       ${R.need?`<p class="sub">${R.need}。</p>`:`<small class="sub">${R.legs.length===2?'2つとも':'3つとも'}当たる見込み ${pct(R.p)}・スタート${R.start.toLocaleString()}円${R.end!=null?` → 最終 <b>${R.end.toLocaleString()}円</b>`:''}</small>`}</div>`;
   return `<div class="panel"><h3><span class="mark" style="background:#7c3aed">転がし</span>転がし（${dateSel.slice(4,6)}/${dateSel.slice(6)}、1日2本まで）</h3>
     <div style="display:grid;gap:10px">${RS.length?RS.map(card).join(''):'<p class="sub">今日は組めません。</p>'}</div>
-    <p class="foot">3レースとも固いレース（AIの確率が高い順に2点以内で見込み30%以上）の本線。1レース目はその日最初に見つかった固いレースに${ROLL_START.toLocaleString()}円、2・3レース目は前のレースの締切から${ROLL_GAP}分以上あとで最初に見つかった固いレースに前の払戻を全部入れ、どの目が当たっても同じくらい戻るように配分。${dateSel>=ROLL2_B_FROM?`転がし②（12/10〜）は2レースで、SG・G1・G2を除く予選・一般戦のうち、AIの負ける確率20%以下で、1号艇1着のフォーメーション9点（AIで2着の上位3艇、3着はその3艇＋1艇。例 1-234-2345）の合成オッズが1.5倍以上のレースを2つつなぎます。1レース目は${ROLL2_SIX.budget.toLocaleString()}円、2レース目は前の払戻を全部入れ、どちらもどの目が当たっても同じくらい戻るように配分。`:dateSel>=ROLL2_SIX_FROM?`転がし②（12/9）は2レースで、イン逃げのレース（AIのイン逃げ見込み60%以上）を、1号艇1着のフォーメーション9点（AIで2着の上位3艇、3着はその3艇＋1艇。例 1-234-2345）で2つつなぎます。1レース目は${ROLL2_SIX.budget.toLocaleString()}円、2レース目は前の払戻を全部入れ、どちらもどの目が当たっても同じくらい戻るように配分。9点の合成オッズが1倍未満（当たっても損）のレースは飛ばします。`:'転がし②（12/3〜）は2レースで、絞れるイン逃げのレース（AIのイン逃げ見込み60%以上で、1号艇1着の目が上位2点に集まっているレース）を1-◯-◯の上位1点で2つつなぎます。'}転がし①とは別のレースで組み、並行して走ります。</p></div>`;
+    <p class="foot">${dateSel>=ROLL1_TK_FROM?`転がし①（12/1の画面から・お金はかけず記録だけ）は2レースで、SG・G1・G2を除く特選・特賞・選抜などの特別戦のうち、AIの負ける確率35%以下・展示が出てまくりアラートなしで、1号艇1着のフォーメーション9点（1-abc-abcd）の合成オッズが1.5倍以上のレースを2つつなぎます。1レース目は${ROLL2_SIX.budget.toLocaleString()}円、2レース目は前の払戻を全部入れ、どちらも資金配分。`:`3レースとも固いレース（AIの確率が高い順に2点以内で見込み30%以上）の本線。1レース目はその日最初に見つかった固いレースに${ROLL_START.toLocaleString()}円、2・3レース目は前のレースの締切から${ROLL_GAP}分以上あとで最初に見つかった固いレースに前の払戻を全部入れ、どの目が当たっても同じくらい戻るように配分。`}${dateSel>=ROLL2_B_FROM?`転がし②（12/10〜）は2レースで、SG・G1・G2を除く予選・一般戦のうち、AIの負ける確率20%以下で、1号艇1着のフォーメーション9点（AIで2着の上位3艇、3着はその3艇＋1艇。例 1-234-2345）の合成オッズが1.5倍以上のレースを2つつなぎます。1レース目は${ROLL2_SIX.budget.toLocaleString()}円、2レース目は前の払戻を全部入れ、どちらもどの目が当たっても同じくらい戻るように配分。`:dateSel>=ROLL2_SIX_FROM?`転がし②（12/9）は2レースで、イン逃げのレース（AIのイン逃げ見込み60%以上）を、1号艇1着のフォーメーション9点（AIで2着の上位3艇、3着はその3艇＋1艇。例 1-234-2345）で2つつなぎます。1レース目は${ROLL2_SIX.budget.toLocaleString()}円、2レース目は前の払戻を全部入れ、どちらもどの目が当たっても同じくらい戻るように配分。9点の合成オッズが1倍未満（当たっても損）のレースは飛ばします。`:'転がし②（12/3〜）は2レースで、絞れるイン逃げのレース（AIのイン逃げ見込み60%以上で、1号艇1着の目が上位2点に集まっているレース）を1-◯-◯の上位1点で2つつなぎます。'}転がし①とは別のレースで組み、並行して走ります。</p></div>`;
 }
 // 11/26 池田さん「穴レース作ろう。1レースにつき回収率500%以上。3連単フォーメーション、点数・金額お任せ。後はデータ取りながら学習して」
 // → 当たれば購入額の5〜15倍になる3連単フォーメーション（6点以内・1着は1〜2艇）のうち、期待値の目安（AIの見込み×当たったときの倍率）が一番高い形。
@@ -2593,7 +2602,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='201';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='202';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
