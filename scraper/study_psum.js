@@ -98,7 +98,7 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
         out.push({id:r.id,ana:isAna,toku:isToku,cls1:b1.cls||'',p12:S(t12),m12:M(t12),p18:S(t18),m18:M(t18),
           hit12:t12.some(c=>c.k===res.order),hit18:t18.some(c=>c.k===res.order),res:res.order,pay:res.payout,
           share:hs[0]/hs.reduce((t,v)=>t+v,0),gap:hs[0]-hs[1],lose:1-a.combos.filter(c=>c.k[0]==='1').reduce((t,c)=>t+c.pAi,0),m1,
-          preAt:ok==='pre'?e.pre.at:null,mins:ok==='pre'?e.pre.mins:null,oddsKind:hasO?ok:null,tb:isTB,lose0,venue:r.venue,rno:r.rno,deadline:r.deadline,grade:r.grade,name:r.name||'',keys12:t12.map(c=>c.k),odds12:hasO?t12.map(c=>pre[c.k]):null,
+          preAt:ok==='pre'?e.pre.at:null,mins:ok==='pre'?e.pre.mins:null,oddsKind:hasO?ok:null,tb:isTB,lose0,venue:r.venue,rno:r.rno,deadline:r.deadline,grade:r.grade,name:r.name||'',pk12:t12.map(c=>Math.round(c.pAi*1e5)/1e5),keys12:t12.map(c=>c.k),odds12:hasO?t12.map(c=>pre[c.k]):null,
           mk:(()=>{try{return makuriHits(r,a).map(h=>({w:h.b.waku,c:h.c,s:!!h.both}));}catch(e){return null;}})(),exDone:!!(r.before&&r.before.complete),
           nsel:(()=>{try{const X=nigeSel(r,a,ok?{o:pre}:null);return {ok:X.ok,kind:X.kind||null,why:X.why||null,keys:X.b?X.b.keys:null,syn:X.syn||null};}catch(e){return String(e);}})(),inkLose:a.ink?a.ink.lose:null,c1:a.combos.filter(c=>c.k[0]==='1').map(c=>[c.k,Math.round(c.pAi*1e5)/1e5,pre&&pre[c.k]?pre[c.k]:null]),tobu:a.one?a.one.tobu:null,
           n9:(()=>{try{const b=nigeBet6(a);if(!b)return null;return {keys:b.keys,p:b.p,label:b.label,odds:pre&&b.keys.every(k=>pre[k])?b.keys.map(k=>pre[k]):null};}catch(e){return null;}})()});}
