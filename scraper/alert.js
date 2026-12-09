@@ -196,6 +196,8 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
         `オッズは${x.okind}。締切まで動くので、最後はアプリで確かめてください。`,
       ].join('\n');
       if (await notify(title, body, 'speedboat')) { sent.nige.push(r.id); q++; }
+      // 12/9 殿：金城さんにも送る（NTFY_TOPIC_KIN）。未登録なら何もしない
+      try { await notify(title, body, 'speedboat', 'NTFY_TOPIC_KIN'); } catch (e) {}
     }
     fs.writeFileSync(sentFile, JSON.stringify(sent));
     console.log(`逃げレース通知 ${q}件`);
