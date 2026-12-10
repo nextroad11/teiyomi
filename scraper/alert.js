@@ -185,13 +185,13 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
       if (!process.env.ALERT_TEST && (r.result || h * 60 + m < nowMin)) continue;
       ctx.__r = r;
       const x = vm.runInContext(`(()=>{const a=A(__r);if(!a||!a.combos)return null;const od=oddsOf(__r);const X=nigeSel(__r,a,od);if(!X.ok)return null;
-        return {kind:X.kind,label:X.b.label,syn:X.syn,lose:X.lose,keys:X.b.keys,odds:X.b.keys.map(k=>od.o[k]),okind:od.kind,name:(__r.name||'').trim()};})()`, ctx);
+        return {kind:X.kind,label:X.b.label,n:X.b.n,u:X.b.u,syn:X.syn,lose:X.lose,keys:X.b.keys,odds:X.b.keys.map(k=>od.o[k]),okind:od.kind,name:(__r.name||'').trim()};})()`, ctx);
       if (!x) continue;
       const title = `🚤 逃げレース ${r.venue}${r.rno}R（締切${r.deadline}）`;
       const body = [
         `${x.kind === 'tk' ? '特別戦' : '予選・一般戦'}・${x.name}`,
-        `推奨 ${x.label}（6点・1点2,000円）`,
-        `6点の合成 ${x.syn.toFixed(2)}倍・1号艇が負ける確率 ${Math.round(x.lose * 100)}%`,
+        `推奨 ${x.label}（${x.n}点・1点${x.u.toLocaleString()}円）`,
+        `${x.n}点の合成 ${x.syn.toFixed(2)}倍・1号艇が負ける確率 ${Math.round(x.lose * 100)}%`,
         x.keys.map((k, i) => `${k} ${x.odds[i]}倍`).join(' / '),
         `オッズは${x.okind}。締切まで動くので、最後はアプリで確かめてください。`,
       ].join('\n');
