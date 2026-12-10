@@ -14,7 +14,6 @@ const vm = require('vm');
 const BW_DAY_MAX = 12;         // B級ウォッチ「勝負候補」の通知は1日12件まで（多すぎると見なくなるため）
 const TOBU_TH = 0.35;          // 1号艇が飛ぶ確率の基準（11/5〜11の982Rで、35%以上は実際に46%が飛んだ）
 const APP_URL = 'https://nextroad11.github.io/teiyomi/';
-const STOP_NIGE_ANA = true;   // 12/11 殿「穴レース・イン逃げレースの通知はいったん中止」。再開は殿の指示で false に
 
 const [dataDir, plainDir, dateArg] = process.argv.slice(2);
 const jst = new Date(Date.now() + 9 * 3600e3);
@@ -179,8 +178,7 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
     ctx.__d = today;
     await vm.runInContext('(async()=>{dateSel=__d;ODDS={date:null,races:{}};await loadOdds(true);})()', ctx);
     let q = 0;
-    // 12/11 殿「穴レース・イン逃げレースの通知はいったん中止」：送らない（上の races・オッズの準備は、後ろの予想の記録で使うので残す）
-    for (const r of (STOP_NIGE_ANA ? [] : races)) {
+    for (const r of races) {
       if (sent.nige.includes(r.id)) continue;
       if (r.cancel || !r.deadline || !(r.before && r.before.complete)) continue;
       const [h, m] = r.deadline.split(':').map(Number);
@@ -245,7 +243,7 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
   try {
     sent.ana = sent.ana || [];
     let q = 0;
-    for (const r of (STOP_NIGE_ANA ? [] : races)) { // 12/11 殿：いったん中止
+    for (const r of races) {
       if (sent.ana.includes(r.id)) continue;
       if (r.cancel || !r.deadline || !(r.before && r.before.complete)) continue;
       const [h, m] = r.deadline.split(':').map(Number);
