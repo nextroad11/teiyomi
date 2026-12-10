@@ -202,6 +202,42 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
     console.log(`逃げレース通知 ${q}件`);
   } catch (e) { console.log('逃げレース通知でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
 
+  // ---- 予想の記録（12/11 殿「間違った数字を出さない」）：画面に出す数字を、締切前の時点の値のまま記録する。
+  //      AIは毎日学び直すので、あとから計算し直すと「答えを知っているAI」の数字になる。見張り（monitor.js）はこの記録で答え合わせをする。
+  //      中身は予想そのものなので、合言葉で暗号化して data/enc/predlog/YYYYMMDD.json に置く（平文は残さない）。
+  try {
+    if (process.env.APP_PASS) {
+      const crypto = require('crypto');
+      const pw = Buffer.from(process.env.APP_PASS.trim().normalize('NFKC'), 'utf8');
+      const key = crypto.pbkdf2Sync(pw, Buffer.from('teiyomi-v1'), 310000, 32, 'sha256');
+      const dir = path.join(dataDir, 'enc', 'predlog'); fs.mkdirSync(dir, { recursive: true });
+      const fn = path.join(dir, today + '.json');
+      let log = {};
+      if (fs.existsSync(fn)) { try { const box = readJSON(fn); const iv = Buffer.from(box.iv, 'base64'), ct = Buffer.from(box.ct, 'base64');
+        const dc = crypto.createDecipheriv('aes-256-gcm', key, iv); dc.setAuthTag(ct.subarray(ct.length - 16)); log = JSON.parse(Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]).toString('utf8')); } catch (e) { log = {}; } }
+      let changed = 0;
+      for (const r of races) {
+        if (r.cancel || !r.deadline || !(r.before && r.before.complete)) continue;
+        const [h, m] = r.deadline.split(':').map(Number);
+        if (!process.env.PREDLOG_TEST && (r.result || h * 60 + m < nowMin)) continue;            // 締切を過ぎたら、最後に記録した値のまま
+        ctx.__r = r;
+        const x = vm.runInContext(`(()=>{const a=A(__r);if(!a||!a.cal)return null;const C=a.cal,R4=v=>v==null?null:Math.round(v*1e4)/1e4;
+          const K=[];for(let x=1;x<=6;x++)for(let y=1;y<=6;y++)for(let z=1;z<=6;z++)if(x!==y&&y!==z&&x!==z)K.push(x+'-'+y+'-'+z);
+          let sl=null,sc=null;try{const T=tenkaiOf(__r,a);sl=T.sl.map(x=>[x.waku,x.course,R4(x.pred),x.dent?1:0,x.lead>=0.03?1:0]);sc=T.sc.slice(0,3).map(x=>[x.waku,x.km,R4(x.p)]);}catch(e){}
+          return {at:new Date().toISOString(),ver:typeof APP_VERSION!=='undefined'?APP_VERSION:null,pc:K.map(k=>R4(C.pc[k]||0)),w:['1','2','3','4','5','6'].map(k=>R4(C.w[k]||0)),p3:['1','2','3','4','5','6'].map(k=>R4(C.p3[k]||0)),
+            in2:R4(C.one.in2),ink:a.ink?{lose:R4(a.ink.lose),km:a.ink.km.map(x=>[x.waku,x.km,R4(x.p)])}:null,sl,sc,course:a.boats.map(b=>[b.waku,b.course])};})()`, ctx);
+        if (!x) continue;
+        log[r.id] = x; changed++;
+      }
+      if (changed) {
+        const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+        const ct = Buffer.concat([c.update(Buffer.from(JSON.stringify(log), 'utf8')), c.final(), c.getAuthTag()]);
+        fs.writeFileSync(fn, JSON.stringify({ v: 1, iv: iv.toString('base64'), ct: ct.toString('base64') }));
+      }
+      console.log(`予想の記録 ${changed}件を更新（今日 ${Object.keys(log).length}R）`);
+    }
+  } catch (e) { console.log('予想の記録でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
+
   // ---- 穴予想（AI）の買いレース（12/10 殿「穴レースで買いになった場合、通知を飛ばしてほしい」）：
   //      展示とオッズが入った時点で、アプリの穴予想（AI）が「買い」と判定したら通知する（殿あて NTFY_TOPIC と、12/10〜金城さんあて NTFY_TOPIC_KIN）。1レース1回だけ。
   try {
