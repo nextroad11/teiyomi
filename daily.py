@@ -352,12 +352,39 @@ for jcd_s, v in CFG['venues'].items():
     cur = np.mean(loso[v['adopted']]) * 100 if loso[v['adopted']] else np.nan
     tag = '現行維持'
     if wstr(Wb) != wstr(W0) and lo_b > 0 and sel - cur >= 1.5: tag = '切り替え候補あり'
-    alt = {k: np.mean(x) * 100 for k, x in loso.items() if x and k in FORMS}
+    # 先行テスト中の候補は、この全データから選んだ重みなので節ごとの検証が甘くなる。比較の「一番良い既存の式」からは外す
+    ft_skip = set((v.get('forward_test') or {}).get('forms', [])) - {v['adopted']}
+    alt = {k: np.mean(x) * 100 for k, x in loso.items() if x and k in FORMS and k not in ft_skip}
     best_fixed = max(alt, key=alt.get) if alt else v['adopted']
     lines.append(f"- 全体最良 {wstr(Wb)} と採用式の sep 差: {med:+.1f}（95%区間 {lo_b:+.1f}〜{hi:+.1f}）")
     lines.append(f"- 節ごとの検証で一番良い既存の式: {best_fixed}（{alt.get(best_fixed, float('nan')):.1f}）／採用式 {cur:.1f}")
     if loso_pick: lines.append(f"- 節ごとに選び直した重み: {', '.join(loso_pick)}（ばらつきが大きいほど式が安定していない）")
     lines.append(f"- **判定: {tag}**" + ("（区間が0をまたがず、検証でも1.5ポイント以上上回った）" if tag != '現行維持' else ""))
+    if tag != '現行維持':
+        lines.append("- 注意: この判定だけでは切り替えない。2026/12/10の検証（他の22場で約500Rずつ135区間を試した）では、この判定が出た5区間すべてで、選ばれた式はその後のレースで採用式より悪かった（平均 -1.1）。候補を固定して先行テストで確かめてから判断する")
+    # 先行テスト: 固定した候補式を、決めた日以降のレース（式選びに使っていないデータ）だけで比べる
+    FT = v.get('forward_test')
+    if FT:
+        df_ = d[d.day >= FT['from']]
+        base = FT['base']; nR = df_.race.nunique()
+        lines += ["", f"### 先行テスト（{FT['from'][:4]}/{FT['from'][4:6]}/{FT['from'][6:]} 以降・一般戦 {nR}R）", "",
+                  "固定した候補式を、決めた日より後のレースだけで比べます（このレースは式選びに使っていません）。", ""]
+        if nR >= 12:
+            sb = stats(df_, FORMS[base])
+            lines += ["| 式 | 重み | sep | 1位艇3連対 | 1位艇1着 | " + base + "との sep 差（95%区間） |", "|---|---|---|---|---|---|"]
+            for nm in [base] + [x for x in FT['forms'] if x != base]:
+                s = stats(df_, FORMS[nm])
+                if nm == base: dif = '-'
+                else:
+                    lo_, md_, hi_ = boot(df_, FORMS[nm], FORMS[base], B=500)
+                    dif = f"{md_:+.1f}（{lo_:+.1f}〜{hi_:+.1f}）"
+                mark = '（採用）' if nm == v['adopted'] else ''
+                lines.append(f"| {nm}{mark} | {wstr(FORMS[nm])} | {pct(s['sep'])} | {pct(s['top1_3'])}% | {pct(s['top1_1'])}% | {dif} |")
+        else:
+            lines.append("- まだレースが少ないため省略")
+        if FT.get('rule'): lines.append(f"- 決めてある判断の決まり: {FT['rule']}")
+        if set(FT['forms']) - {v['adopted']}:
+            lines.append("- 上の表の候補式の「節ごとの検証」は、候補をその同じデータから選んだので甘めの値です。判断はこの先行テスト欄で行います")
     CL, tagc, bfc = corr_section(d, W0, v['adopted'], jcd_s, AC)
     lines += CL
     hos = ''
