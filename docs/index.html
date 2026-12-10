@@ -979,15 +979,15 @@ const ROLL2_PATTERN=['nige','nige'];
 // 12/8 殿：転がし②はイン逃げのフォーメーション9点（例 1-234-2345）・資金配分に（12/9〜）。1レース目＝AIのイン逃げ見込み60%以上のレースで、
 // 1号艇1着の目からAIで2着の上位3艇・3着はその3艇＋1艇の9点、12,000円をどの目が当たっても同じくらい戻るように配分。2レース目＝前の払戻を全部9点に配分。
 // 9点の合成オッズが1倍未満（当たっても損）のレースは飛ばす。
-const ROLL2_SIX_FROM='20261112', ROLL2_SIX={budget:12000};
+const ROLL2_SIX_FROM='20261209', ROLL2_SIX={budget:12000};
 // 12/9 殿：転がし②のレースの選び方（12/10〜、案B）。まず成功率、そのうえで回収率がプラスになる選び方（11/12〜12/8で検証）：
 // SG・G1・G2を除く予選・一般戦で、AIの負ける確率20%以下、1-abc-abcd の9点の合成オッズ1.5倍以上（まくりアラートは見ない）。
 // 1レース目は12,000円、2レース目は払戻を全部、どちらも資金配分。検証：22本・成功12（55%）・回収率140%（前半180%・後半106%、一番大きい当たりを除くと118%）。
-const ROLL2_B_FROM='20261112', ROLL2_B={lose:0.20,minSyn:1.5};
+const ROLL2_B_FROM='20261210', ROLL2_B={lose:0.20,minSyn:1.5};
 // 12/9 殿：転がし①を「特別戦版の転がし②」で試す（お金はかけず記録だけ。12/1の画面から表示）。SG・G1・G2を除く特選・特賞・選抜などの特別戦で、
 // AIの負ける確率35%以下、展示が出てまくりアラートなし、1-abc-abcd の9点の合成1.5倍以上。2レース、1レース目12,000円・2レース目は払戻を全部、どちらも資金配分。
 // 検証（11/12〜12/8）：16本・成功8（50%）・回収率109%（前半101%・後半119%、一番大きい当たりを除くと89%）。根拠は弱いので記録で確かめる。
-const ROLL1_TK_FROM='20261112', ROLL1_TK={lose:0.35,minSyn:1.5};
+const ROLL1_TK_FROM='20261201', ROLL1_TK={lose:0.35,minSyn:1.5};
 function roll1OK(r,a,b,od){if(!['ippan','G3','G3b'].includes(r.grade)||raceKind(r)!=='tk')return false;
   const lose=1-a.combos.reduce((t,c)=>t+(c.k[0]==='1'?c.pAi:0),0);if(lose>ROLL1_TK.lose)return false;
   if(!(r.before&&r.before.complete))return false;let mk=[];try{mk=makuriHits(r,a);}catch(_){}if(mk.length)return false;
