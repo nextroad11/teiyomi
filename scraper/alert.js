@@ -203,7 +203,7 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
   } catch (e) { console.log('逃げレース通知でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
 
   // ---- 穴予想（AI）の買いレース（12/10 殿「穴レースで買いになった場合、通知を飛ばしてほしい」）：
-  //      展示とオッズが入った時点で、アプリの穴予想（AI）が「買い」と判定したら通知する（殿あて・NTFY_TOPIC だけ）。1レース1回だけ。
+  //      展示とオッズが入った時点で、アプリの穴予想（AI）が「買い」と判定したら通知する（殿あて NTFY_TOPIC と、12/10〜金城さんあて NTFY_TOPIC_KIN）。1レース1回だけ。
   try {
     sent.ana = sent.ana || [];
     let q = 0;
@@ -225,6 +225,8 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
         `オッズは${x.okind}。締切まで動くので、最後はアプリで確かめてください。`,
       ].join('\n');
       if (await notify(title, body, 'dart')) { sent.ana.push(r.id); q++; }
+      // 12/10 殿「金城にも送って」：金城さん専用の通知先（NTFY_TOPIC_KIN）にも同じ内容を送る。未登録なら何もしない
+      try { await notify(title, body, 'dart', 'NTFY_TOPIC_KIN'); } catch (e) {}
     }
     fs.writeFileSync(sentFile, JSON.stringify(sent));
     console.log(`穴予想の買い通知 ${q}件`);
