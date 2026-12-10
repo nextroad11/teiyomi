@@ -202,6 +202,34 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
     console.log(`逃げレース通知 ${q}件`);
   } catch (e) { console.log('逃げレース通知でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
 
+  // ---- 穴予想（AI）の買いレース（12/10 殿「穴レースで買いになった場合、通知を飛ばしてほしい」）：
+  //      展示とオッズが入った時点で、アプリの穴予想（AI）が「買い」と判定したら通知する（殿あて・NTFY_TOPIC だけ）。1レース1回だけ。
+  try {
+    sent.ana = sent.ana || [];
+    let q = 0;
+    for (const r of races) {
+      if (sent.ana.includes(r.id)) continue;
+      if (r.cancel || !r.deadline || !(r.before && r.before.complete)) continue;
+      const [h, m] = r.deadline.split(':').map(Number);
+      if (!process.env.ALERT_TEST && (r.result || h * 60 + m < nowMin)) continue;
+      ctx.__r = r;
+      const x = vm.runInContext(`(()=>{if(!anaPickIds().has(__r.id))return null;const a=A(__r);if(!a||!a.combos)return null;const X=aiAnaForm(__r,a);if(!X||!X.f||!X.buy)return null;
+        const b1=(__r.boats||[]).find(q=>q.waku===1)||{};
+        return {cls:b1.cls||'?',label:X.f.label,keys:X.f.keys,st:X.S.st,tot:X.S.tot,odds:X.f.keys.map(k=>X.od.o[k]),okind:X.od.kind,name:(__r.name||'').trim()};})()`, ctx);
+      if (!x) continue;
+      const title = `🎯 穴予想の買い ${r.venue}${r.rno}R（締切${r.deadline}）`;
+      const body = [
+        `${x.name}・1号艇${x.cls}`,
+        `${x.label}・6点・計${x.tot.toLocaleString()}円`,
+        x.keys.map((k, i) => `${k} ${x.odds[i]}倍・${x.st[k]}円`).join(' / '),
+        `オッズは${x.okind}。締切まで動くので、最後はアプリで確かめてください。`,
+      ].join('\n');
+      if (await notify(title, body, 'dart')) { sent.ana.push(r.id); q++; }
+    }
+    fs.writeFileSync(sentFile, JSON.stringify(sent));
+    console.log(`穴予想の買い通知 ${q}件`);
+  } catch (e) { console.log('穴予想の買い通知でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
+
   // ---- B級ウォッチ「勝負候補」：今節の足の評価S・Aの B級選手が出走し、展示後・公式オッズで
   //      その選手を1着か2着に置いた3連単に期待値の基準を満たす組があり、2着以内の確率が20%以上のとき
   try {
