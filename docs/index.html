@@ -1547,7 +1547,7 @@ function anaRank(rows){ // rows: {r,a0}。1号艇が飛ぶ確率のその日の�
   // 外した分を下の順位から補うことはしない。11/12〜12/5の穴予想（AI）の買い112R・90%のうち、外すのは40R（特別戦18・G1 14・SG 8）
   rows.forEach(x=>{if(x.pick&&String(x.r.id).slice(0,8)>=ANA_EXCL_FROM){const big=!['ippan','G3','G3b'].includes(x.r.grade);let tk=false;try{tk=tokuOK(x.r,x.a0);}catch(_){}if(big||tk){x.pick=false;x.excl=big?'SG・G1・G2':'特別戦';}}});
   return rows;}
-const ANA_EXCL_FROM='20261206', ANA_V2_FROM='20261112';
+const ANA_EXCL_FROM='20261206', ANA_V2_FROM='20261211';
 let ANA_PICK={date:null,ids:null};
 function anaPickIds(){ // その日の穴レース（前日の出走表の段階のAIで選ぶ）
   if(ANA_PICK.date===dateSel&&ANA_PICK.n===races.length)return ANA_PICK.ids;
