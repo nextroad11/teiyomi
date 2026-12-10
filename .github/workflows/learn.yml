@@ -81,7 +81,9 @@ jobs:
           NEW=$(cat /tmp/history_new 2>/dev/null || echo 0)
           ORI=$(cat /tmp/oriten_new 2>/dev/null || echo 0)
           if [ "$NEW" != "0" ] || [ "$ORI" -gt 2000 ] || [ ! -f data/enc/model.json ] || [ "${{ github.event_name }}" != "schedule" ]; then
-            python scraper/train.py --data data
+            # 12/11：学習結果（重み）と検証の数字は公開のログに出さない（リポジトリは公開なので、ログも誰でも見られる）
+            if python scraper/train.py --data data > /tmp/train.log 2>&1; then echo "学習OK"; else echo "学習失敗"; grep -E "Error|Traceback" /tmp/train.log | tail -3; rm -f /tmp/train.log; exit 1; fi
+            rm -f /tmp/train.log
           else
             echo "新しいデータなし。学習は省略"
           fi
