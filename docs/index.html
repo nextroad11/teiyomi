@@ -1374,6 +1374,9 @@ const CAL3={a:0.7216,b:[0,-0.4727,-0.6576,-0.8081,-0.9434,-1.0784],g:[0,-0.1032,
 function calOf(combos){if(!combos||!combos.length)return null;
   const z=combos.map(c=>CAL3.a*Math.log(Math.max(c.pAi,1e-7))+CAL3.b[+c.k[0]-1]+CAL3.g[+c.k[2]-1]),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),Z=e.reduce((t,v)=>t+v,0);
   const pc={},w={},p2={},p3={};combos.forEach((c,i)=>{const v=e[i]/Z;pc[c.k]=v;const [x,y,q]=c.k.split('-');w[x]=(w[x]||0)+v;p2[x]=(p2[x]||0)+v;p2[y]=(p2[y]||0)+v;p3[x]=(p3[x]||0)+v;p3[y]=(p3[y]||0)+v;p3[q]=(p3[q]||0)+v;});
+  // 12/11 見張りで、2〜6号艇の3連対の高いところ（84%→実際78%、93%→84%）がまだ言いすぎと分かった。70%を超えた分を0.6倍に縮める
+  //  （11/20〜30の今のAIと12/1〜5の11/30まで学習したAIで決め、12/6〜10で確かめた：84%→79% が 83%→80%、75%→74% が 74%→75%）
+  for(const k of ['2','3','4','5','6'])if(p3[k]>0.7)p3[k]=0.7+(p3[k]-0.7)*0.6;
   return {pc,w,p2,p3,one:{win:w['1']||0,in2:p2['1']||0,in3:p3['1']||0,tobu:1-(p3['1']||0)},lose:1-(w['1']||0)};}
 function pcOf(a,k){return a&&a.cal&&a.cal.pc[k]!=null?a.cal.pc[k]:0;}
 function A(r){const key=JSON.stringify([r.boats,r.before,exMan[r.id]]);const c=cache.get(r.id);if(c&&c.key===key)return c.a;const a=analyze(r,exMan[r.id]);cache.set(r.id,{key,a});return a;}
@@ -2664,7 +2667,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='211';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='212';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));

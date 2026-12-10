@@ -52,6 +52,13 @@ jobs:
           MBRACE_OFFLINE: "1"
         run: python scraper/history.py --data data --minutes 45
 
+      # 12/11 殿：公式の過去データ（mbrace）が 11/19 で止まり、学習も止まっていた。日ごとのデータ（結果・進入・スタート・決まり手）から足りない日を作る。
+      #  4〜6着は区別できないので「5着」として入れる（11/19 の公式データと突き合わせて 1〜3着・進入・ST・決まり手・払戻は全レース一致）
+      - name: 日ごとのデータから過去データを足す
+        if: env.PAUSE != '1'
+        run: |
+          python scraper/hist_from_daily.py --data data | tail -3
+
       - name: オリジナル展示（新しく入った日の分だけ。取れなかったレースは取り直さない）
         if: env.PAUSE != '1'
         run: python scraper/oriten.py --data data --minutes 35 || true
