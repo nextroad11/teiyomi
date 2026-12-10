@@ -26,6 +26,15 @@ jobs:
           mkdir -p /tmp/plain /tmp/out
           python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
           python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
+          if [ -f study/retrain.txt ]; then
+            CUT=$(cat study/retrain.txt)
+            pip install -q numpy scipy
+            python scraper/hist_from_daily.py --data data --until $CUT | tail -1
+            for f in data/history/2*.json data/oriten/2*.json; do b=$(basename $f .json); if [ "$b" \> "$CUT" ]; then rm -f $f; fi; done
+            # 学習結果（重み）はログに出さない
+            if python scraper/train.py --data data > /tmp/train.log 2>&1; then echo "学習OK（$CUT まで）"; else echo "学習失敗"; grep -E "Error|Traceback|line [0-9]+" /tmp/train.log | tail -5; exit 1; fi
+            cp data/model.json /tmp/plain/model.json; cp data/stats.json /tmp/plain/stats.json; rm -f data/model.json data/stats.json data/report.json /tmp/train.log
+          fi
           D=$(cat study/dates.txt)
           if [ -f study/full.txt ]; then node scraper/study_full.js data /tmp/plain /tmp/out/rows.json $D; else node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D; fi
           python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json
