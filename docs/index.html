@@ -368,6 +368,8 @@ table.rec{border-collapse:collapse;width:100%;min-width:560px;font-variant-numer
 .ana-lbl{margin:0;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}
 .ana-why b.up{color:var(--ana)}.ana-why b.down{color:#1c7ed6}
 .ana-form{margin:0;font-size:12px;color:var(--muted)}
+.anabuy{display:inline-block;background:#e8542f;color:#fff;font-weight:800;font-size:13px;border-radius:8px;padding:3px 10px;margin-bottom:4px}
+.ana-card.buy{border:2px solid #e8542f}
 
 /* ---- 足の内訳 */
 .ki{border-collapse:collapse;font-size:13px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}.ki th{font-size:11px;font-weight:600;color:var(--muted);padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}.ki td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.ki tr:last-child td{border-bottom:0}.ki td small{font-size:10px;margin-left:1px}.ki td.fg-up{color:var(--good);font-weight:700}.ki td.fg-dn{color:var(--ana)}.ki td.ki-na{color:var(--muted)}
@@ -1565,7 +1567,8 @@ const AIANA={maxPts:6,minOdds:100,budget:10000,
        {d:'11/24',t:'最初の形：全部の目が100倍以上のフォーメーションで、AIの的中見込み8%以上を最少点数（18点まで）。1レース1万円を同じ払戻になるように配分。10日分（穴レース204R）で回収率約75%・的中6本。ほかの見込み（3〜15%）・点数の上限も裏で計算して、1週間ごとに見直す'},
        {d:'11/24',t:'組み方を変更：1着1〜2艇・2着・3着1〜5艇（どの艇でも）のフォーメーションのうち、全部の目が締切前100倍以上・6点以内で、AIの的中見込みが一番高い形。9日分（11/12〜17・11/22〜24の締切前オッズ）で比べ、全レースでは前半・後半とも回収率83%（的中24本・16本）と一番ぶれが少なく、穴レース274Rでは88%（的中9本、前の形は約79%・7本）。AIとオッズの見方の差が大きい目を選ぶ形は、前半だけ良くて後半は悪かったので使わない'},
        {d:'12/5',t:'置き換え（12/4 殿）：イン飛びの目をAIの確率順に12点・1点1,000円、12点の合成オッズ5倍以上のときだけ買う。11/12〜12/4の穴レース572Rに当てはめると、全部買えば−150.8万円、5倍以上だけなら100R・−3.2万円（97%）'},
-       {d:'12/11',t:'見直し（12/10 殿「12月まで待つ気がない。現状ベストな形で12月末まで様子を見る」）：1号艇A2は合成の線なしで買う、1号艇B級は12点の合成7倍以上10倍未満だけ、1号艇A1は買わない。江戸川は穴レースから外す。11/12〜12/10の穴レースで、今までの形（合成5倍以上）94R・78%に対し、新しい形は68R・的中29%・136%（前半161%・後半121%）'}]};
+       {d:'12/11',t:'見直し（12/10 殿「12月まで待つ気がない。現状ベストな形で12月末まで様子を見る」）：1号艇A2は合成の線なしで買う、1号艇B級は12点の合成7倍以上10倍未満だけ、1号艇A1は買わない。江戸川は穴レースから外す。11/12〜12/10の穴レースで、今までの形（合成5倍以上）94R・78%に対し、新しい形は68R・的中29%・136%（前半161%・後半121%）'},
+       {d:'12/11',t:'差し替え（12/10 殿「試してから結論を」）：上の見直しは使わず、11/12〜12/10の穴レース620Rで点数（6・9・12点）・配分/均等・合成の線を1号艇の級別に15,290通り試した結果に置き換え。イン飛び6点、1号艇A2は合成7倍以上・配分（26R・的中7・286%）、1号艇B1は合成10倍以上15倍未満・1点2,000円の均等（31R・的中4・199%）、B2・A1は買わない。展示とオッズが出たら判定し、買うレースに印をつける'}]};
 const AIANA_CACHE={};let AIANA_FORMS=null;
 function bestForm(a,o,minOdds,maxPts,minP){ // 全部の目が minOdds 以上・maxPts 点以内・見込み minP 以上で、AIの見込みが一番高いフォーメーション
   aiAnaBest({combos:[]},{});const W=[1,2,3,4,5,6],M={};a.combos.forEach(c=>M[c.k]=c.pAi);let bb=null;
@@ -1599,10 +1602,21 @@ function aiAnaForm(r,a){
     //   1号艇A2 → 合成の線なしで買う（11/12〜12/10：48R・的中33%・129%（前半158%・後半108%）、一番大きい当たりを除くと107%）
     //   1号艇B級 → 合成7倍以上10倍未満だけ（20R・的中20%・153%（前半173%・後半146%））。B級の5〜7倍は42R・46%で、ここが今までの負けの元
     //   1号艇A1 → 買わない（5R・0%）。合わせて68R・的中29%・136%（前半161%・後半121%、一番大きい当たりを除くと120%）。今まで（合成5倍以上）は94R・78%
+    // 12/10 殿「変えて」：12/11から、11/12〜12/10の穴レース620Rで15,290通り試した結果（前半・後半・一番大きい当たりを除いても100%超えだけ残す）に置き換える。
+    //   イン飛びの目をAIの確率が高い順に6点。展示が終わってオッズが出てから判定する。
+    //   1号艇A2 → 6点の合成7倍以上・12,000円を配分（26R・的中7・286%、前半423%・後半169%、最大を除くと205%）
+    //   1号艇B1 → 6点の合成10倍以上15倍未満・1点2,000円の均等（31R・的中4・199%、前半145%・後半257%、最大を除くと129%）
+    //   1号艇B2・A1 → 買わない（B2は1,872通りで条件を満たす形なし）
     if(String(r.id).slice(0,8)>=ANA_V2_FROM){const b1=(r.boats||[]).find(b=>b.waku===1)||{},c=b1.cls||'';
-      if(c==='A2'){if(mult<1)return AIANA_CACHE[ck]={skip:`12点の合成オッズ ${mult.toFixed(1)}倍（1倍未満で、当たっても損）`,od};}
-      else if(/^B/.test(c)){if(mult<7||mult>=10)return AIANA_CACHE[ck]={skip:`1号艇${c}で12点の合成オッズ ${mult.toFixed(1)}倍（B級は7倍以上10倍未満だけ買う）`,od};}
-      else return AIANA_CACHE[ck]={skip:`1号艇${c||'?'}（穴予想はA2とB級だけ買う）`,od};}
+      if(c!=='A2'&&c!=='B1')return AIANA_CACHE[ck]={skip:`1号艇${c||'?'}（穴予想は1号艇A2とB1だけ買う）`,od};
+      if(!(r.before&&r.before.complete))return {wait:true,ex:true};
+      const k6=keys.slice(0,6),m6=1/k6.reduce((t,k)=>t+1/od.o[k],0);
+      if(c==='A2'){if(m6<7)return AIANA_CACHE[ck]={skip:`1号艇A2で6点の合成オッズ ${m6.toFixed(1)}倍（A2は7倍以上だけ買う）`,od};
+        const S=allocEven(k6,od.o,12000);S.minRet=Math.min(...k6.map(k=>S.st[k]*od.o[k]))/S.tot;
+        return AIANA_CACHE[ck]={f:{keys:k6,n:6,label:`イン飛び6点・配分（合成${m6.toFixed(1)}倍）`},S,od,buy:true};}
+      if(m6<10||m6>=15)return AIANA_CACHE[ck]={skip:`1号艇B1で6点の合成オッズ ${m6.toFixed(1)}倍（B1は10倍以上15倍未満だけ買う）`,od};
+      const st={};k6.forEach(k=>st[k]=2000);
+      return AIANA_CACHE[ck]={f:{keys:k6,n:6,label:`イン飛び6点・均等（合成${m6.toFixed(1)}倍）`},S:{st,tot:12000,minRet:Math.min(...k6.map(k=>2000*od.o[k]))/12000},od,buy:true};}
     else if(mult<5)return AIANA_CACHE[ck]={skip:`12点の合成オッズ ${mult.toFixed(1)}倍（5倍未満。当たっても釣り合うリターンがない）`,od};
     // 12/7 殿「穴レースも今のルールに資金配分は入れておいて」：12/7から、12,000円をどの目が当たっても同じくらい戻るように100円単位で配分（12/6までは1点1,000円）
     if(String(r.id).slice(0,8)>=KIN2_ALLOC_FROM){const S=allocEven(keys,od.o,12000);S.minRet=Math.min(...keys.map(k=>S.st[k]*od.o[k]))/S.tot;
@@ -1617,7 +1631,7 @@ function aiAnaForm(r,a){
   return AIANA_CACHE[ck]=out;}
 function aiAnaHtml(r,a,res){
   const X=aiAnaForm(r,a);if(!X)return '';
-  if(X.wait)return `<p class="ana-form">穴予想（AI）：オッズが出たら買い目を出します（締切15分前から）。</p>`;
+  if(X.wait)return `<p class="ana-form">穴予想（AI）：${X.ex?'展示が終わったら判定します。':'オッズが出たら買い目を出します（締切15分前から）。'}</p>`;
   if(X.skip)return `<p class="ana-form">穴予想（AI）：見送り（${esc(X.skip)}）</p>`;
   const f=X.f,S=X.S,got=res&&res.order&&f.keys.includes(res.order);
   return `<div class="ana-form"><b>穴予想（AI）</b>：${esc(f.label)}・${f.n}点・${S.tot.toLocaleString()}円
@@ -1728,8 +1742,9 @@ function renderTobu(kind='ana'){
   const card=x=>{const r=x.r,res=x.res,done=res&&res.order;
     const pre=anaPreWhy(r,x.a0), post=x.hasEx&&x.a?anaPostWhy(r,x.a0,x.a):null;
     const af=areForm(x.a||x.a0);
-    return `<button class="ana-card${x.rise?' rise':''}" data-id="${esc(r.id)}">
-      <div class="ana-head"><b>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</b>${r.cancel?`<span class="cancel-tag">${esc(r.cancel)}</span>`:`<span>${esc(r.deadline||'')}</span>`}
+    const BX=x.anaPick&&x.a&&ODDS.date===dateSel?aiAnaForm(r,x.a):null,buy=!!(BX&&BX.f&&BX.buy);
+    return `<button class="ana-card${x.rise?' rise':''}${buy?' buy':''}" data-id="${esc(r.id)}">
+      ${buy?'<div><span class="anabuy">🎯 穴予想の買いレース</span></div>':''}<div class="ana-head"><b>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</b>${r.cancel?`<span class="cancel-tag">${esc(r.cancel)}</span>`:`<span>${esc(r.deadline||'')}</span>`}
         ${x.pick?'':'<span class="rise-badge">⬆ 展示で浮上</span>'}
         <span class="tag">${esc((r.name||'').trim())}</span>
         ${((x.a||x.a0).manP>=0.20)?`<span class="man-badge">高配当寄り</span>`:''}
@@ -1760,7 +1775,7 @@ function renderTobu(kind='ana'){
       <p class="sub">${fmtDate(dateSel)}の${n}レースから、<b>前日（出走表の段階）</b>のAIで荒れやすいレース上位20%${dateSel>=ANA_EXCL_FROM?'から、SG・G1・G2の開催と特別戦に選ばれたレースを除いた':''}${pickAll.length}レースを選んでいます。前日23時に出走表が入った時点で決まり、展示が出たら変わったことを書き足します。</p>
       ${done.length?`<p class="sub">今日の結果：${done.length}レース中 万舟${man}レース（${pc(man/done.length)}）。</p>`:''}
       ${(()=>{if(ODDS.date!==dateSel)return '';let n=0,h=0,st=0,ret=0;for(const x of done){if(!x.a)continue;const X=aiAnaForm(x.r,x.a);if(!X||!X.f)continue;n++;st+=X.S.tot;if(X.f.keys.includes(x.res.order)){h++;ret+=X.S.st[x.res.order]*x.res.payout/100;}}
-        return `<p class="sub"><b>穴予想（AI）</b>：${dateSel>='20261205'?(dateSel>=KIN2_ALLOC_FROM?'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点。1レース12,000円を、どの目が当たっても同じくらい戻るように配分します（12/7〜）。':'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点・1点1,000円。')+'12点の合成オッズが5倍以上（当たれば購入額の5倍以上が戻る）のレースだけ買います（12/5〜、殿「釣り合ったリターンが取れないと買う意味がない」）。':'締切前100倍以上の目だけの3連単フォーメーションで、穴レースを全部買います（AIが自分で決めて、1週間ごとに見直し）。'}${n?`今日 ${n}レース買って的中${h}・購入${st.toLocaleString()}円・払戻${Math.round(ret).toLocaleString()}円（回収率${Math.round(ret/st*100)}%）。`:''}</p>
+        return `<p class="sub"><b>穴予想（AI）</b>：${dateSel>=ANA_V2_FROM?'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に6点。展示が終わってオッズが出たら判定し、条件に合うレースに「🎯 穴予想の買いレース」の印をつけます。1号艇A2：6点の合成7倍以上なら12,000円を配分。1号艇B1：合成10倍以上15倍未満なら1点2,000円の均等。1号艇B2・A1は買いません（12/11〜）。':dateSel>='20261205'?(dateSel>=KIN2_ALLOC_FROM?'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点。1レース12,000円を、どの目が当たっても同じくらい戻るように配分します（12/7〜）。':'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点・1点1,000円。')+'12点の合成オッズが5倍以上（当たれば購入額の5倍以上が戻る）のレースだけ買います（12/5〜、殿「釣り合ったリターンが取れないと買う意味がない」）。':'締切前100倍以上の目だけの3連単フォーメーションで、穴レースを全部買います（AIが自分で決めて、1週間ごとに見直し）。'}${n?`今日 ${n}レース買って的中${h}・購入${st.toLocaleString()}円・払戻${Math.round(ret).toLocaleString()}円（回収率${Math.round(ret/st*100)}%）。`:''}</p>
         <details><summary class="sub">穴予想（AI）の決まりの記録</summary><ul class="hint">${AIANA.log.map(l=>`<li>${l.d}：${esc(l.t)}</li>`).join('')}</ul></details>`;})()}
       <details><summary class="sub">選び方と実績（11/5〜29の3,677R）</summary>
         <p class="hint">12/6から、SG・G1・G2の開催と、特別戦に選ばれたレースは穴レースから外します（殿。特別戦と二重に数えないため。外した分は下の順位から補いません）。<br>11/30から、前日のAIの「1号艇が飛ぶ確率」のその日の上位20%で選びます（それまでは「万舟期待」と「1号艇が飛ぶ確率」の順位の合計）。11/5〜29で、新しい選び方の上位20%は 100倍以上21.6%（全体16.5%・前の選び方19.3%）・50倍以上39%（全体29%・前37%）・インが負けた69%（全体45%・前58%）。万舟期待だけで選んでも100倍以上は19.6%と変わりませんでした。「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字・特別戦と同じ基準）。11/5〜29の穴レース733Rのうち96R（1日4Rほど）が該当し、2千円未満の決着18%（穴レース全体28%）・50倍以上54%（39%）・100倍以上30%（22%）。展示後の評価で選び直しても万舟の当たりは良くならなかったので、選んだレースは展示で外さず、変化を書き足します。★★★は上位5%、★★は上位10%。荒れやすいレースを選ぶ仕組みで、買えばもうかることを保証するものではありません（参考の形は過去の試しで回収率100%未満）。</p></details>
@@ -2617,7 +2632,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='205';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='206';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
