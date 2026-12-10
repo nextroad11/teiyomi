@@ -1545,7 +1545,9 @@ function anaRank(rows){ // rows: {r,a0}。1号艇が飛ぶ確率のその日の�
   const ord=rows.slice().sort((x,y)=>y.sc-x.sc);ord.forEach((x,i)=>{x.rank=i+1;x.pick=i<Math.max(1,Math.round(n*ANA_SHARE));x.star=i<n*0.05?3:i<n*0.10?2:1;});
   // 12/6 殿：12/6から、上位20%のうち SG・G1・G2 の開催と、特別戦に選ばれたレースは穴レースから外す（特別戦と二重に数えない・記念級は性格が違う）。
   // 外した分を下の順位から補うことはしない。11/12〜12/5の穴予想（AI）の買い112R・90%のうち、外すのは40R（特別戦18・G1 14・SG 8）
-  rows.forEach(x=>{if(x.pick&&String(x.r.id).slice(0,8)>=ANA_EXCL_FROM){const big=!['ippan','G3','G3b'].includes(x.r.grade);let tk=false;try{tk=tokuOK(x.r,x.a0);}catch(_){}if(big||tk){x.pick=false;x.excl=big?'SG・G1・G2':'特別戦';}}});
+  rows.forEach(x=>{if(x.pick&&String(x.r.id).slice(0,8)>=ANA_EXCL_FROM){const big=!['ippan','G3','G3b'].includes(x.r.grade);let tk=false;try{tk=tokuOK(x.r,x.a0);}catch(_){}if(big||tk){x.pick=false;x.excl=big?'SG・G1・G2':'特別戦';}}
+    // 12/10 殿：12/11から江戸川も穴レースから外す（特別戦と同じ）
+    if(x.pick&&x.r.jcd===3&&String(x.r.id).slice(0,8)>=ANA_V2_FROM){x.pick=false;x.excl='江戸川';}});
   return rows;}
 const ANA_EXCL_FROM='20261206', ANA_V2_FROM='20261211';
 let ANA_PICK={date:null,ids:null};
@@ -1563,7 +1565,7 @@ const AIANA={maxPts:6,minOdds:100,budget:10000,
        {d:'11/24',t:'最初の形：全部の目が100倍以上のフォーメーションで、AIの的中見込み8%以上を最少点数（18点まで）。1レース1万円を同じ払戻になるように配分。10日分（穴レース204R）で回収率約75%・的中6本。ほかの見込み（3〜15%）・点数の上限も裏で計算して、1週間ごとに見直す'},
        {d:'11/24',t:'組み方を変更：1着1〜2艇・2着・3着1〜5艇（どの艇でも）のフォーメーションのうち、全部の目が締切前100倍以上・6点以内で、AIの的中見込みが一番高い形。9日分（11/12〜17・11/22〜24の締切前オッズ）で比べ、全レースでは前半・後半とも回収率83%（的中24本・16本）と一番ぶれが少なく、穴レース274Rでは88%（的中9本、前の形は約79%・7本）。AIとオッズの見方の差が大きい目を選ぶ形は、前半だけ良くて後半は悪かったので使わない'},
        {d:'12/5',t:'置き換え（12/4 殿）：イン飛びの目をAIの確率順に12点・1点1,000円、12点の合成オッズ5倍以上のときだけ買う。11/12〜12/4の穴レース572Rに当てはめると、全部買えば−150.8万円、5倍以上だけなら100R・−3.2万円（97%）'},
-       {d:'12/11',t:'見直し（12/10 殿「12月まで待つ気がない。現状ベストな形で12月末まで様子を見る」）：1号艇A2は合成の線なしで買う、1号艇B級は12点の合成7倍以上10倍未満だけ、1号艇A1は買わない。11/12〜12/10の穴レースで、今までの形（合成5倍以上）94R・78%に対し、新しい形は68R・的中29%・136%（前半161%・後半121%）'}]};
+       {d:'12/11',t:'見直し（12/10 殿「12月まで待つ気がない。現状ベストな形で12月末まで様子を見る」）：1号艇A2は合成の線なしで買う、1号艇B級は12点の合成7倍以上10倍未満だけ、1号艇A1は買わない。江戸川は穴レースから外す。11/12〜12/10の穴レースで、今までの形（合成5倍以上）94R・78%に対し、新しい形は68R・的中29%・136%（前半161%・後半121%）'}]};
 const AIANA_CACHE={};let AIANA_FORMS=null;
 function bestForm(a,o,minOdds,maxPts,minP){ // 全部の目が minOdds 以上・maxPts 点以内・見込み minP 以上で、AIの見込みが一番高いフォーメーション
   aiAnaBest({combos:[]},{});const W=[1,2,3,4,5,6],M={};a.combos.forEach(c=>M[c.k]=c.pAi);let bb=null;
@@ -2615,7 +2617,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='204';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='205';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
