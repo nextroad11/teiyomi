@@ -36,6 +36,7 @@ jobs:
             cp data/model.json /tmp/plain/model.json; cp data/stats.json /tmp/plain/stats.json; rm -f data/model.json data/stats.json data/report.json /tmp/train.log
           fi
           D=$(cat study/dates.txt)
+          if [ -f study/gbm.txt ]; then pip install -q numpy scipy scikit-learn; python scraper/hist_from_daily.py --data data | tail -1; python scraper/exp_gbm.py data /tmp/out/rows.json 2>&1 | grep -E "実験|Error|Traceback" ; python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json; echo "SEALED_BEGIN"; base64 -w 3000 sealed/rows.sealed.json; echo "SEALED_END"; exit 0; fi
           if [ -f study/reports.txt ]; then git -C data fetch -q --unshallow origin data || git -C data fetch -q origin data; python - <<'PY'
           import json,subprocess,os
           out=[]
