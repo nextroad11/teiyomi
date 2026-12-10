@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "31 14 * * *"   # 23:31 JST
   workflow_dispatch:
+    inputs:
+      dry:
+        description: "通知しない（試し）"
+        type: boolean
+        default: false
 jobs:
   monitor:
     runs-on: ubuntu-latest
@@ -23,7 +28,7 @@ jobs:
       - name: 見張り
         env:
           APP_PASS: ${{ secrets.APP_PASS }}
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOPIC: ${{ inputs.dry && '' || secrets.NTFY_TOPIC }}
         run: |
           mkdir -p /tmp/plain
           python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
