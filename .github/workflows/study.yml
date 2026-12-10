@@ -36,7 +36,22 @@ jobs:
             cp data/model.json /tmp/plain/model.json; cp data/stats.json /tmp/plain/stats.json; rm -f data/model.json data/stats.json data/report.json /tmp/train.log
           fi
           D=$(cat study/dates.txt)
-          if [ -f study/predlog.txt ]; then PREDLOG_TEST=1 node scraper/alert.js data /tmp/plain $(head -1 study/dates.txt) 2>&1 | grep -E "予想の記録|エラー" ; python scraper/crypt.py decrypt data/enc/predlog/$(head -1 study/dates.txt).json /tmp/pl.json && python -c "import json;d=json.load(open('/tmp/pl.json'));print('復号OK',len(d),'R', sorted(next(iter(d.values())).keys()))"; rm -f /tmp/pl.json; exit 0; fi
+          if [ -f study/reports.txt ]; then git -C data fetch -q --unshallow origin data || git -C data fetch -q origin data; python - <<'PY'
+          import json,subprocess,os
+          out=[]
+          log=subprocess.run(['git','-C','data','log','--format=%H|%ad|%s','--date=iso','--','enc/report.json'],capture_output=True,text=True).stdout.strip().splitlines()
+          for line in log:
+              h,d,s_=line.split('|',2)
+              raw=subprocess.run(['git','-C','data','show',f'{h}:enc/report.json'],capture_output=True).stdout
+              if not raw: continue
+              open('/tmp/r.enc','wb').write(raw)
+              if subprocess.run(['python','scraper/crypt.py','decrypt','/tmp/r.enc','/tmp/r.json'],capture_output=True).returncode: out.append({'commit':h,'date':d,'msg':s_,'error':'decrypt'}); continue
+              out.append({'commit':h,'date':d,'msg':s_,'report':json.load(open('/tmp/r.json'))})
+          json.dump(out,open('/tmp/out/rows.json','w'),ensure_ascii=False)
+          os.remove('/tmp/r.json') if os.path.exists('/tmp/r.json') else None
+          print('報告の版',len(out))
+          PY
+            python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json; echo "SEALED_BEGIN"; base64 -w 3000 sealed/rows.sealed.json; echo "SEALED_END"; exit 0; fi
           if [ -f study/ashi.txt ]; then node scraper/study_ashi.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/smoke.txt ]; then node scraper/smoke.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/disp.txt ]; then node scraper/study_disp.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/full.txt ]; then node scraper/study_full.js data /tmp/plain /tmp/out/rows.json $D; else node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D; fi
           python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json
           if [ -f study/ike_dates.txt ]; then
