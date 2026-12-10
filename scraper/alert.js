@@ -185,13 +185,13 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
       if (!process.env.ALERT_TEST && (r.result || h * 60 + m < nowMin)) continue;
       ctx.__r = r;
       const x = vm.runInContext(`(()=>{const a=A(__r);if(!a||!a.combos)return null;const od=oddsOf(__r);const X=nigeSel(__r,a,od);if(!X.ok)return null;
-        return {kind:X.kind,label:X.b.label,n:X.b.n,u:X.b.u,syn:X.syn,lose:X.lose,keys:X.b.keys,odds:X.b.keys.map(k=>od.o[k]),okind:od.kind,name:(__r.name||'').trim()};})()`, ctx);
+        return {kind:X.kind,label:X.b.label,syn:X.syn,lose:X.lose,keys:X.b.keys,odds:X.b.keys.map(k=>od.o[k]),okind:od.kind,name:(__r.name||'').trim()};})()`, ctx);
       if (!x) continue;
       const title = `🚤 逃げレース ${r.venue}${r.rno}R（締切${r.deadline}）`;
       const body = [
         `${x.kind === 'tk' ? '特別戦' : '予選・一般戦'}・${x.name}`,
-        `推奨 ${x.label}（${x.n}点・1点${x.u.toLocaleString()}円）`,
-        `${x.n}点の合成 ${x.syn.toFixed(2)}倍・1号艇が負ける確率 ${Math.round(x.lose * 100)}%`,
+        `推奨 ${x.label}（6点・1点2,000円）`,
+        `6点の合成 ${x.syn.toFixed(2)}倍・1号艇が負ける確率 ${Math.round(x.lose * 100)}%`,
         x.keys.map((k, i) => `${k} ${x.odds[i]}倍`).join(' / '),
         `オッズは${x.okind}。締切まで動くので、最後はアプリで確かめてください。`,
       ].join('\n');
@@ -203,7 +203,7 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
   } catch (e) { console.log('逃げレース通知でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
 
   // ---- 穴予想（AI）の買いレース（12/10 殿「穴レースで買いになった場合、通知を飛ばしてほしい」）：
-  //      展示とオッズが入った時点で、アプリの穴予想（AI）が「買い」と判定したら通知する（殿あて NTFY_TOPIC と、12/10〜金城さんあて NTFY_TOPIC_KIN）。1レース1回だけ。
+  //      展示とオッズが入った時点で、アプリの穴予想（AI）が「買い」と判定したら通知する（殿あて・NTFY_TOPIC だけ）。1レース1回だけ。
   try {
     sent.ana = sent.ana || [];
     let q = 0;
@@ -225,8 +225,6 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
         `オッズは${x.okind}。締切まで動くので、最後はアプリで確かめてください。`,
       ].join('\n');
       if (await notify(title, body, 'dart')) { sent.ana.push(r.id); q++; }
-      // 12/10 殿「金城にも送って」：金城さん専用の通知先（NTFY_TOPIC_KIN）にも同じ内容を送る。未登録なら何もしない
-      try { await notify(title, body, 'dart', 'NTFY_TOPIC_KIN'); } catch (e) {}
     }
     fs.writeFileSync(sentFile, JSON.stringify(sent));
     console.log(`穴予想の買い通知 ${q}件`);
