@@ -1,0 +1,32 @@
+# 見張り（12/11 殿「間違った数字を出さない。自分で自分を監視するシステムを作って」）
+# 毎晩、直近14日の結果で、画面に出るAIの数字（補正後）が実際とずれていないか、画面の描画でエラーが出ないかを確かめ、
+# 問題があれば殿（NTFY_TOPIC）に通知する。学習結果・予想の中身はログにも通知にも出さない。
+name: 見張り
+on:
+  schedule:
+    - cron: "31 14 * * *"   # 23:31 JST
+  workflow_dispatch:
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r scraper/requirements.txt
+      - name: 見張り
+        env:
+          APP_PASS: ${{ secrets.APP_PASS }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          mkdir -p /tmp/plain
+          python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
+          python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
+          node scraper/monitor.js data /tmp/plain /tmp/monitor.json
+          rm -rf /tmp/plain
