@@ -1180,7 +1180,7 @@ function renderPerson(pid){
     const block=(lab,f,x)=>{if(!x)return `<p class="sub">${P.custom==='kin'?'特別戦予想の買い目は1種類です（下の欄）。':P.name+'さんは本線を買いません。'}</p>`;if(F.wait)return `<p class="sub">${lab}：オッズがまだ出ていません（締切15分前から取り込みます）。</p>`;
       if(!f)return F.skip?`<p class="sub">見送り：${esc(F.skip.skip)}。${F.skip.cut?`（切った艇：${F.skip.cut}号艇）`:''}</p>`:`<p class="sub">${lab}：条件（${rule(x)}）を満たす組み方がないので見送り。</p>`;
       const S=f.S?f.S:F.od?(x.ret?stakesOf(f.keys,F.od.o,x.ret):(()=>{const u=P.unit?P.unit(f.n):100,st={};f.keys.forEach(k=>st[k]=u);return {st,tot:f.keys.length*u,u,minRet:Math.min(...f.keys.map(k=>F.od.o[k]))/f.keys.length,flat:true};})()):null;
-      return `${formRow(lab,f)}${f.ev?`<p class="sub">期待値の目安 <b>${f.ev.toFixed(2)}</b>（AIの見込み${Math.round(f.p*100)}% × 当たると${f.mult.toFixed(1)}倍）→ ${f.ev>=1.5?'2万円':f.ev>=1.2?'1.5万円':'1万円'}で勝負</p>`:''}<ul class="combo-list">${(pid==='kin'?f.keys.slice().sort():f.keys).map(k=>{const c=a.combos.find(c=>c.k===k);return `<li class="combo${res&&res.order===k?' hit':''}"><span class="nums">${comboHtml(k)}</span><span class="bar"><span style="width:${Math.min(100,c.pAi/a.combos[0].pAi*100)}%"></span></span><span class="val">${pct(c.pAi)}${S?`<small>${F.od.o[k]}倍・${S.st[k]}円</small>`:''}${res&&res.order===k?`<span class="hitbadge">的中${S&&res.payout?` ${Math.round(S.st[k]*res.payout/100).toLocaleString()}円`:''}</span>`:''}</span></li>`;}).join('')}</ul>
+      return `${formRow(lab,f)}${f.ev?`<p class="sub">期待値の目安 <b>${f.ev.toFixed(2)}</b>（AIの見込み${Math.round(f.p*100)}% × 当たると${f.mult.toFixed(1)}倍。決まりに使っている補正前の値で、補正後の見込みは${Math.round((a&&a.cal?f.keys.reduce((t,k)=>t+pcOf(a,k),0):f.p)*100)}%）→ ${f.ev>=1.5?'2万円':f.ev>=1.2?'1.5万円':'1万円'}で勝負</p>`:''}<ul class="combo-list">${(pid==='kin'?f.keys.slice().sort():f.keys).map(k=>{const c=a.combos.find(c=>c.k===k);return `<li class="combo${res&&res.order===k?' hit':''}"><span class="nums">${comboHtml(k)}</span><span class="bar"><span style="width:${Math.min(100,c.pAi/a.combos[0].pAi*100)}%"></span></span><span class="val">${pct(c.pAi)}${S?`<small>${F.od.o[k]}倍・${S.st[k]}円</small>`:''}${res&&res.order===k?`<span class="hitbadge">的中${S&&res.payout?` ${Math.round(S.st[k]*res.payout/100).toLocaleString()}円`:''}</span>`:''}</span></li>`;}).join('')}</ul>
         ${f.wide?`<p class="sub">全部100倍以上の目なので、18点まで広げて組んでいます。</p>`:''}
         ${f.cut?`<p class="sub">切った艇：${f.cut}号艇（3着以内に一番絡みづらい）</p>`:''}
         ${S?`<p class="foot">合計${S.tot.toLocaleString()}円。${S.flat?`1点${S.u.toLocaleString()}円（当たったときは${Math.round(S.minRet*100)}%以上）`:`どの目が当たっても${Math.round(S.minRet*100)}%以上戻る配分`}。オッズは${F.od.kind}。</p>`:''}`;};
@@ -1301,19 +1301,21 @@ function analyze(race,exOverride){
   const b1=boats.find(b=>b.waku===1), tobu=clamp(0.04+0.73*(1-p1in3),0.02,0.8);
   const one={win:b1?b1.pWin:0,in2:p1in2,in3:1-tobu,tobu,course:b1?b1.course:1};
   const ink=inkmOf(boats);
-  return {boats,combos,honsen,ana,form,cover:cum,top,topWin,real,manP,one,ink,ashi:AS?{kind:ASHI_W[Number(race.jcd)]?'場別':'既定',sep:ASHI_SEP[Number(race.jcd)]??null,venueCorr:!!ASHI_CONFIG.corrVenue[Number(race.jcd)],notes:AS.notes||[]}:null,level:topWin>=0.6?'kata':topWin>=0.42?'futsu':'are',hasEx:exMean!=null};
+  const cal=calOf(combos);
+  return {cal,boats,combos,honsen,ana,form,cover:cum,top,topWin,real,manP,one,ink,ashi:AS?{kind:ASHI_W[Number(race.jcd)]?'場別':'既定',sep:ASHI_SEP[Number(race.jcd)]??null,venueCorr:!!ASHI_CONFIG.corrVenue[Number(race.jcd)],notes:AS.notes||[]}:null,level:topWin>=0.6?'kata':topWin>=0.42?'futsu':'are',hasEx:exMean!=null};
 }
 const LEVEL={kata:['堅い','var(--good)'],futsu:['本命寄り','var(--accent)'],are:['波乱含み','var(--ana)']};
 
 function commentary(r,A){
   const [t1,t2]=A.top, nm=b=>b.waku+'号艇'+b.name;
-  let s=t1.course===1?`${nm(t1)}のイン逃げが軸。1着率は${pct(t1.pWin)}と見ます。`
-                     :`${nm(t1)}が${t1.course}コースから一番手（1着率${pct(t1.pWin)}）。インが盤石ではない一戦です。`;
-  s+=`対抗は${nm(t2)}（${pct(t2.pWin)}）。`;
+  const CWs=b=>A.cal?A.cal.w[String(b.waku)]||0:b.pWin;
+  let s=t1.course===1?`${nm(t1)}のイン逃げが軸。1着率は${pct(CWs(t1))}と見ます。`
+                     :`${nm(t1)}が${t1.course}コースから一番手（1着率${pct(CWs(t1))}）。インが盤石ではない一戦です。`;
+  s+=`対抗は${nm(t2)}（${pct(CWs(t2))}）。`;
   const good=t1.tags.filter(t=>t[0]==='plus').map(t=>t[1]);
   if(good.length)s+=`${t1.name}は${good.join('・')}。`;
-  if(A.form&&A.form.h)s+=`本線のフォーメーションは${A.form.h.label}（${A.form.h.n}点・的中確率${pct(A.form.h.p)}）。`;
-  if(A.form&&A.form.a)s+=`穴は${A.form.a.label}（${A.form.a.n}点・${pct(A.form.a.p)}）。`;
+  if(A.form&&A.form.h)s+=`本線のフォーメーションは${A.form.h.label}（${A.form.h.n}点・的中確率${pct(A.cal?A.form.h.keys.reduce((t,k)=>t+pcOf(A,k),0):A.form.h.p)}）。`;
+  if(A.form&&A.form.a)s+=`穴は${A.form.a.label}（${A.form.a.n}点・${pct(A.cal?A.form.a.keys.reduce((t,k)=>t+pcOf(A,k),0):A.form.a.p)}）。`;
   if(!A.hasEx)s+='展示タイムが入ると計算し直します。';
   return s;
 }
@@ -1364,6 +1366,16 @@ const fmtDate=d=>d?`${+d.slice(4,6)}/${+d.slice(6,8)}`:'';
 const odds=o=>o>=100?Math.round(o):o;
 const resultOf=r=>(r.result&&r.result.order)?r.result:(resMan[r.id]||null);
 const cache=new Map();
+// 12/11 殿「間違った数字を出さない」：画面に出す確率の補正（表示用。予想の決まりや買い目の計算には使っていない）。
+// AIの学習に入っていない 11/20〜12/10 の3,088R（展示後）で、3連単120通りの確率を 補正後 ∝ 確率^a × exp(1着の艇の係数＋2着の艇の係数) で合わせた。
+// 作り方の確認：11/20〜30だけで作り、12/1〜10で確かめると、1号艇の1着率 15→33%（補正前）が 25→25%、1号艇が飛ぶ 45→30% が 44→38%、
+// 2〜6号艇の3連対 94→77% が 93→86%、先頭艇別3着率 43→31% が 33→32% などに直った。毎日の見張り（monitor）で、ずれが出たら知らせる。
+const CAL3={a:0.7216,b:[0,-0.4727,-0.6576,-0.8081,-0.9434,-1.0784],g:[0,-0.1032,-0.1728,-0.269,-0.3921,-0.4944],from:'20261120',to:'20261210'};
+function calOf(combos){if(!combos||!combos.length)return null;
+  const z=combos.map(c=>CAL3.a*Math.log(Math.max(c.pAi,1e-7))+CAL3.b[+c.k[0]-1]+CAL3.g[+c.k[2]-1]),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),Z=e.reduce((t,v)=>t+v,0);
+  const pc={},w={},p2={},p3={};combos.forEach((c,i)=>{const v=e[i]/Z;pc[c.k]=v;const [x,y,q]=c.k.split('-');w[x]=(w[x]||0)+v;p2[x]=(p2[x]||0)+v;p2[y]=(p2[y]||0)+v;p3[x]=(p3[x]||0)+v;p3[y]=(p3[y]||0)+v;p3[q]=(p3[q]||0)+v;});
+  return {pc,w,p2,p3,one:{win:w['1']||0,in2:p2['1']||0,in3:p3['1']||0,tobu:1-(p3['1']||0)},lose:1-(w['1']||0)};}
+function pcOf(a,k){return a&&a.cal&&a.cal.pc[k]!=null?a.cal.pc[k]:0;}
 function A(r){const key=JSON.stringify([r.boats,r.before,exMan[r.id]]);const c=cache.get(r.id);if(c&&c.key===key)return c.a;const a=analyze(r,exMan[r.id]);cache.set(r.id,{key,a});return a;}
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2200);}
 
@@ -1677,7 +1689,7 @@ function anaPreWhy(r,a0){
   }
   threats.sort((x,y)=>y.nw-x.nw).slice(0,2).forEach(x=>why.push(x.txt));
   if(why.length===0)why.push('目立つ材料は少ないが、AIの総合評価で荒れやすいと判定');
-  why.push(`AIの見立て：1号艇が飛ぶ ${pc(a0.one.tobu)}・万舟期待 ${pc(a0.manP)}`);
+  why.push(`AIの見立て：1号艇が飛ぶ ${pc(a0.cal?a0.cal.one.tobu:a0.one.tobu)}`);
   return why;
 }
 function anaPostWhy(r,a0,a){
@@ -1747,10 +1759,10 @@ function renderTobu(kind='ana'){
       ${buy?'<div><span class="anabuy">🎯 穴予想の買いレース</span></div>':''}<div class="ana-head"><b>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</b>${r.cancel?`<span class="cancel-tag">${esc(r.cancel)}</span>`:`<span>${esc(r.deadline||'')}</span>`}
         ${x.pick?'':'<span class="rise-badge">⬆ 展示で浮上</span>'}
         <span class="tag">${esc((r.name||'').trim())}</span>
-        ${((x.a||x.a0).manP>=0.20)?`<span class="man-badge">高配当寄り</span>`:''}
+
         ${(()=>{const b1=(r.boats||[]).find(b=>b.waku===1);return b1?`<span class="toku-one">${bn(1)} ${esc(b1.name||'')}<span class="cls">${esc(b1.cls||'')}</span></span>`:'';})()}
-        <span class="tag-stack"><span class="tag">1号艇が飛ぶ ${pc(x.a0.one.tobu)}${x.a?'→'+pc(x.a.one.tobu):''}</span>
-        <span class="tag">万舟期待 ${pc(x.a0.manP)}${x.a?'→'+pc(x.a.manP):''}</span>
+        <span class="tag-stack"><span class="tag">1号艇が飛ぶ ${pc(x.a0.cal?x.a0.cal.one.tobu:x.a0.one.tobu)}${x.a?'→'+pc(x.a.cal?x.a.cal.one.tobu:x.a.one.tobu):''}</span>
+
         ${((x.a0&&x.a0.ink)||(x.a&&x.a.ink))?`<span class="brk"></span><span class="tag">1着を逃す（負け方の予想） ${x.a0&&x.a0.ink?pc(x.a0.ink.lose):'-'}${x.a&&x.a.ink?'→'+pc(x.a.ink.lose):''}</span>`:''}
        </span>
         ${done?`<span class="ana-res ${res.payout>=10000?'man':''}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}</div>
@@ -1835,9 +1847,9 @@ function nigeRecHtml(r,a){ // 12/8 殿：イン逃げページの「推奨買い
   return `<div class="panel tbp"><h3>推奨買い目</h3>
     <p style="margin:0 0 6px"><b style="font-size:1.15em">${esc(six.label)}</b>（${NN}点・1点${u.toLocaleString()}円・計${(u*NN).toLocaleString()}円）　${st}</p>
     <div class="tablebox"><table class="hd-t"><thead><tr><th>買い目</th><th>確率</th><th>オッズ</th><th>金額</th><th>当たると</th></tr></thead><tbody>
-    ${keys.map(k=>{const c=a.combos.find(x=>x.k===k),o=hasO?od.o[k]:null;return `<tr${res&&res.order===k?' class="tb-hit"':''}><td><span class="nums">${comboHtml(k)}</span></td><td class="n">${c?pct(c.pAi):'-'}</td><td class="n">${o||'-'}</td><td class="n">${u.toLocaleString()}</td><td class="n">${o?Math.floor(u*o).toLocaleString():'-'}</td></tr>`;}).join('')}
+    ${keys.map(k=>{const c=a.combos.find(x=>x.k===k),o=hasO?od.o[k]:null;return `<tr${res&&res.order===k?' class="tb-hit"':''}><td><span class="nums">${comboHtml(k)}</span></td><td class="n">${c?pct(a.cal?pcOf(a,k):c.pAi):'-'}</td><td class="n">${o||'-'}</td><td class="n">${u.toLocaleString()}</td><td class="n">${o?Math.floor(u*o).toLocaleString():'-'}</td></tr>`;}).join('')}
     </tbody></table></div>
-    <p style="margin:8px 0 0">${NN}点の合成オッズ <b class="${syn!=null&&syn>=line&&!(CC.maxSyn&&syn>=CC.maxSyn)?'hd-top':''}" style="font-size:1.15em">${syn!=null?syn.toFixed(2)+'倍':'-'}</b>${syn!=null?`　当たると約${ret.toLocaleString()}円以上`:''}　<span class="sub">（${NN}点で当たる見込み ${pct(six.p)}${od?`・オッズは${esc(od.kind)}`:'・オッズは締切15分前ごろから'}）</span></p>
+    <p style="margin:8px 0 0">${NN}点の合成オッズ <b class="${syn!=null&&syn>=line&&!(CC.maxSyn&&syn>=CC.maxSyn)?'hd-top':''}" style="font-size:1.15em">${syn!=null?syn.toFixed(2)+'倍':'-'}</b>${syn!=null?`　当たると約${ret.toLocaleString()}円以上`:''}　<span class="sub">（${NN}点で当たる見込み ${pct(a.cal?six.keys.reduce((t,k)=>t+pcOf(a,k),0):six.p)}${od?`・オッズは${esc(od.kind)}`:'・オッズは締切15分前ごろから'}）</span></p>
     ${res&&res.order?`<p>${six.keys.includes(res.order)?`<span class="hitbadge">🎯 的中 ${esc(res.order)} ${(res.payout*u/100).toLocaleString()}円</span>`:`外れ（${esc(res.order)}）`}</p>`:''}
     <p class="hint">1号艇1着の目で、AIの確率が高い${NN}点。選定の線は${kind==='tk'?'特別戦：負ける確率25%以下・合成3倍以上':kind==='yu'?'準優・優勝戦は選定しません':'予選・一般戦：負ける確率35%以下・合成2倍以上3倍未満'}（SG・G1・G2は除く。12/11〜の形）。緑の合成は線を超えています。12/9からの記録用で、買うおすすめではありません。</p></div>`;}
 function nigeSelHtml(){ // 逃げレースページの上に出す「選定レース」
@@ -1851,13 +1863,13 @@ function nigeSelHtml(){ // 逃げレースページの上に出す「選定レ�
     return `<li><a href="#" data-go="${esc(r.id)}">${esc(r.deadline||'')} ${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</a>　<b>${esc(x.X.b.label)}</b>${x.X.ok?`・合成${x.X.syn.toFixed(1)}倍`:`・<span class="sub">${esc(x.X.why)}</span>`}${res&&res.order?(x.X.ok?(h?`　<span class="hitbadge">🎯 ${esc(res.order)} ${(res.payout*x.X.b.u/100).toLocaleString()}円</span>`:`　外れ（${esc(res.order)}）`):`　<span class="sub">結果 ${esc(res.order)}</span>`):''}</li>`;};
   // 12/9 殿：穴レース・特別戦と同じカードの形で並べる。押すとイン逃げページへ
   const pc=v=>Math.round(v*100)+'%';
-  const card=x=>{const r=x.r,res=x.res,X=x.X,od=hasOdds?oddsOf(r):null,b1=(r.boats||[]).find(q=>q.waku===1)||{},u=X.b.u,h=res&&res.order&&X.b.keys.includes(res.order);
+  const card=x=>{const r=x.r,res=x.res,X=x.X,ac=(()=>{try{return A(r);}catch(_){return null;}})(),od=hasOdds?oddsOf(r):null,b1=(r.boats||[]).find(q=>q.waku===1)||{},u=X.b.u,h=res&&res.order&&X.b.keys.includes(res.order);
     const keys=[...X.b.keys].sort((p,q)=>(p[2]-q[2])||(p[4]-q[4])),ret=od?Math.min(...keys.map(k=>Math.floor(u*od.o[k]))):null;
     return `<button class="ana-card" data-id="${esc(r.id)}">
       <div class="ana-head"><b>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</b><span>${esc(r.deadline||'')}</span>
         <span class="tag">${esc((r.name||'').trim())}</span>
         <span class="toku-one">${bn(1)} ${esc(b1.name||'')}<span class="cls">${esc(b1.cls||'')}</span></span>
-        <span class="tag-stack"><span class="tag">1号艇が負ける ${pc(X.lose)}</span><span class="tag">${X.b.n}点で当たる見込み ${pc(X.b.p)}</span></span>
+        <span class="tag-stack"><span class="tag">1号艇が負ける ${pc(ac&&ac.cal?ac.cal.lose:X.lose)}</span><span class="tag">${X.b.n}点で当たる見込み ${pc(ac&&ac.cal?X.b.keys.reduce((t,k)=>t+pcOf(ac,k),0):X.b.p)}</span></span>
         ${res&&res.order?`<span class="ana-res${res.order[0]==='1'?'':' man'}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}</div>
       <p class="ana-form">推奨 <b>${esc(X.b.label)}</b>（${X.b.n}点・1点${u.toLocaleString()}円）・合成 <b class="hd-top">${X.syn.toFixed(2)}倍</b>${ret!=null?`・当たると約${ret.toLocaleString()}円以上`:''}</p>
       ${od?`<p class="sub">${keys.map(k=>`${esc(k)} ${od.o[k]}倍`).join('　')}<br>オッズは${esc(od.kind)}</p>`:''}
@@ -1889,7 +1901,7 @@ function renderNigeList(){
       <div class="ana-head"><b>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R</b>${r.cancel?`<span class="cancel-tag">${esc(r.cancel)}</span>`:`<span>${esc(r.deadline||'')}</span>`}
         <span class="tag">${esc((r.name||'').trim())}</span>
         <span class="toku-one">${bn(1)} ${esc(b1.name||'')}<span class="cls">${esc(b1.cls||'')}</span></span>
-        <span class="tag-stack"><span class="tag">イン逃げ見込み ${pc(x.p1)}</span>${x.b?`<span class="tag">9点で当たる見込み ${pc(x.b.p)}</span>`:''}</span>
+        <span class="tag-stack"><span class="tag">イン逃げ見込み ${pc(x.a.cal?x.a.cal.one.win:x.p1)}</span>${x.b?`<span class="tag">9点で当たる見込み ${pc(x.a.cal?x.b.keys.reduce((t,k)=>t+pcOf(x.a,k),0):x.b.p)}</span>`:''}</span>
         ${res&&res.order?`<span class="ana-res${res.order[0]==='1'?'':' man'}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}</div>
       ${x.b?`<p class="ana-form">9点：<b>${esc(x.b.label)}</b>${x.m!=null?`・合成${x.m.toFixed(1)}倍${x.m<1?'（1倍未満：当たっても損）':`・12,000円を配分すると当たって約${Math.min(...x.b.keys.map(k=>Math.floor(x.S.st[k]*x.od.o[k]))).toLocaleString()}円`}`:'・オッズ待ち'}${x.ret!=null&&x.m>=1?(x.ret>0?`　<span class="hitbadge">🎯 的中 ${x.ret.toLocaleString()}円</span>`:'　<b>外れ</b>'):''}</p>`:''}
     </button>`;};
@@ -2055,31 +2067,30 @@ function resultBanner(r,a,res){
     <span class="rb-order">${comboHtml(res.order)}</span><b class="rb-pay">${pay?yen(pay):''}</b></div>
     <p class="rb-sub">${hit&&row?`買い方どおり${yen(row.stake)}なら払戻 <b>${yen(Math.round(pay*row.stake/100))}</b>（合計${yen(P.total)}）`:hit?'':'AIの本線・穴は外れ'}${pay>=10000?'・万舟':''}</p></div>`;}
 function summaryHtml(r,a,res){
-  const bf=r.before||{},ord=a.boats.slice().sort((x,y)=>y.pWin-x.pWin),MK=['◎','○','▲','△'];
+  const bf=r.before||{},CW=b=>a.cal?a.cal.w[String(b.waku)]||0:b.pWin,ord=a.boats.slice().sort((x,y)=>CW(y)-CW(x)),MK=['◎','○','▲','△'];
   const mark=w=>{const i=ord.findIndex(b=>b.waku===w);return i<4?MK[i]:'';};
   const exs=a.boats.filter(b=>b.exTime!=null).map(b=>b.exTime).sort((x,y)=>x-y);
   const tags=[];
   const wx=[bf.weather,windTxt(bf),bf.wave!=null?'波'+bf.wave+'cm':null].filter(Boolean).join(' ');
   if(wx)tags.push(['info',wx]);
   tags.push([a.level,LEVEL[a.level][0]]);
-  if(ord[0].pWin<0.35)tags.push(['warn','本命不在']);
+  if(CW(ord[0])<0.35)tags.push(['warn','本命不在']);
   if(a.boats.some(b=>b.course!==b.waku))tags.push(['warn','進入変化']);
   if(bf.boats&&!Object.values(bf.boats).some(v=>v.exTime!=null))tags.push(['muted','展示前']);
-  const e=expectOf(a.cover),m=manOf(a.manP),t=tobuOf(a.one.tobu);
+  const O1=a.cal?a.cal.one:a.one,t=tobuOf(O1.tobu),cov=a.cal?a.honsen.reduce((s_,c)=>s_+pcOf(a,c.k),0):a.cover,e=expectOf(cov);
   return `<div class="scard">
     <div class="sc-head"><h2>${esc(r.venue||VENUES[r.jcd])} ${r.rno}R <small>${esc(r.name||'')}</small></h2><span class="meta">${r.distance?r.distance+'m・':''}締切 ${esc(r.deadline||'-')}${r.day?'・'+esc(r.day):''}</span></div>
     <div class="sc-kpi">
-      <div class="k ex-${e.cls}"><span>本線の期待度</span><b>${e.st}</b><small>的中確率 ${pct(a.cover)}</small></div>
-      <div class="k man-${m.cls}"><span>万舟期待</span><b>${pct(a.manP)}</b><small>${m.t}（平均13%）</small></div>
-      <div class="k tobu-${t.cls}"><span>1号艇が飛ぶ</span><b>${pct(a.one.tobu)}</b><small>1着 ${pct(a.one.win)}・3着内 ${pct(a.one.in3)}</small></div>
+      <div class="k ex-${e.cls}"><span>本線の期待度</span><b>${e.st}</b><small>的中確率 ${pct(cov)}</small></div>
+      <div class="k tobu-${t.cls}"><span>1号艇が飛ぶ</span><b>${pct(O1.tobu)}</b><small>1着 ${pct(O1.win)}・3着内 ${pct(O1.in3)}</small></div>
     </div>
     <div class="sc-tags">${tags.map(([c,x])=>`<span class="pill ${c}">${esc(x)}</span>`).join('')}</div>
     <div class="sc-boats">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>{const er=b.exTime!=null?exs.indexOf(b.exTime)+1:0;
       return `<div class="sb${res&&res.order&&res.order.startsWith(b.waku+'-')?' won':''}"><span class="sb-mark">${mark(b.waku)}</span><span class="bn lg sb-n" data-n="${b.waku}">${b.waku}</span>
         <span class="sb-name">${esc((b.name||'').replace(/\s+/g,''))}</span><span class="sb-cls">${esc(b.cls||'')}${b.course!==b.waku?` <em>${b.course}コ</em>`:''}</span>
-        <b class="sb-p">${pct(b.pWin)}</b><span class="sb-p3">3連対 ${pct(b.course===1&&a.one&&a.one.in3!=null?a.one.in3:a.combos.reduce((t,c)=>t+(c.k.split('-').includes(String(b.waku))?c.pAi:0),0))}</span><span class="sb-foot fg-${fgCls(b.footGrade)}">足${b.footGrade}</span>
+        <b class="sb-p">${pct(CW(b))}</b><span class="sb-p3">3連対 ${pct(a.cal?a.cal.p3[String(b.waku)]||0:a.combos.reduce((t,c)=>t+(c.k.split('-').includes(String(b.waku))?c.pAi:0),0))}</span><span class="sb-foot fg-${fgCls(b.footGrade)}">足${b.footGrade}</span>
         <span class="sb-ex${er===1?' r1':er===2?' r2':''}">${b.exTime!=null?b.exTime.toFixed(2):'-'}</span></div>`;}).join('')}</div>
-    <p class="sc-note">印はAIの1着率の順（◎○▲△）。大きい％がAIの1着率、「3連対」はAIが見た3着以内に入る確率（120通りの見込みの合計。11/12〜27で実際の率とほぼ一致。1コースの艇は上の「1号艇が飛ぶ」と同じ数字）。足は舟足評価、下の数字は展示タイム（赤が1位・橙が2位）。</p>
+    <p class="sc-note">印はAIの1着率の順（◎○▲△）。大きい％がAIの1着率、「3連対」は3着以内に入る確率。どちらも、AIの学習に入っていない11/20〜12/10の3,088Rの結果に合わせて補正した値です（12/11〜。1コースの艇の3連対は上の「1号艇が飛ぶ」の裏返し）。足は舟足評価、下の数字は展示タイム（赤が1位・橙が2位）。</p>
   </div>`;}
 function jumpNav(items){return `<nav class="jump" aria-label="このレースの中の移動">${items.map(([id,t])=>`<a href="#${id}" data-jump="${id}">${t}</a>`).join('')}</nav>`;}
 
@@ -2113,6 +2124,8 @@ function areForm(a){
 function areHtml(r,a,res){
   const p50raw=sum(a.combos.filter(c=>c.odds>=50).map(c=>c.pAi)),p50=clamp(ARE_CAL*p50raw,0,0.8);
   // 「やや高い」帯（素の50倍以上確率45%以上だが万舟期待は高くない）は3日で回収54%だったので出さない
+  // 12/11 殿：万舟期待は11/20〜12/10の3,088Rで実際と合わず（3%→実際11%、12%→20%、17%→14%）レースの区別もできていないので、作り直すまで画面に出さない。これを条件に出していた「荒れ狙い」も止める
+  return '';
   const conf=a.manP>=0.20?'高':null;
   if(!conf)return '';
   const B=areForm(a);if(!B)return '';
@@ -2122,7 +2135,7 @@ function areHtml(r,a,res){
   return `<div class="panel arep"><h3><span class="mark">荒れ狙い</span>50倍以上を12点以内で狙うフォーメーション（参考）</h3>
     <div class="expect man-hi"><span class="lbl">荒れる自信</span><b>高い</b><span class="num">50倍以上で決まる確率 ${pct(p50)}（全レースの平均は約27%）</span></div>
     <div class="forms plan"><div class="form"><span class="lbl">フォーメーション${B.pts}点</span>${leg(B.F)}<span class="arrow">→</span>${leg(B.S)}<span class="arrow">→</span>${leg(B.T)}</div></div>
-    <ul class="combo-list">${rows.map(c=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,c.pAi/rows[0].pAi*100)}%"></span></span><span class="val">${pct(c.pAi)}</span></li>`).join('')}</ul>
+    <ul class="combo-list">${rows.map(c=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,c.pAi/rows[0].pAi*100)}%"></span></span><span class="val">${pct(a.cal?pcOf(a,c.k):c.pAi)}</span></li>`).join('')}</ul>
     <p class="foot">1点${yen(unit)}なら合計${yen(unit*B.pts)}。50倍以上の決着の${pct(B.c50/p50raw)}をこの${B.pts}点で押さえます。点数は4〜12点で、押さえる確率が1点あたり1%以上増えるところまで。<b>注意：11/5〜11の1週間（149レース）では的中10本・回収52%で負けています。</b>最初の3日の好成績（回収156%）はたまたまでした。11/19に作り直すまで、買うときは参考程度に。</p></div>`;}
 
 // ---------------------------------------------------------------- 展示で変わったこと（展示前＝出走表だけの予想と比べる）
@@ -2143,7 +2156,7 @@ function changeHtml(r,a){
   if(add.length||del.length){items.push(`<li>本線 ${add.length?`追加 ${add.map(k=>`<span class="cmb">${comboHtml(k)}</span>`).join('')}`:''}${del.length?` 外れた ${del.map(k=>`<span class="cmb">${comboHtml(k)}</span>`).join('')}`:''}</li>`);}
   // 期待度・万舟期待
   const e0=expectOf(b0.cover),e1=expectOf(a.cover);if(e0.st!==e1.st)items.push(`<li>当たる期待度 ${e0.st} → <b>${e1.st}</b></li>`);
-  const m0=manOf(b0.manP),m1=manOf(a.manP);if(m0.t!==m1.t){if(m1.cls==='hi')big=true;items.push(`<li>万舟期待 ${m0.t}（${pct(b0.manP)}）→ <b>${m1.t}（${pct(a.manP)}）</b></li>`);}
+  // 12/11 殿：万舟期待は11/20〜12/10の3,088Rで実際と合わず（3%→実際11%、12%→20%、17%→14%）レースの区別もできていないので、作り直すまで画面に出さない
   if(!items.length)return `<div class="panel change"><h3>展示で変わったこと</h3><p class="sub">展示前（出走表だけ）の予想から大きな変化はありません。</p></div>`;
   return `<div class="panel change${big?' big':''}"><h3>${big?'⚠️ 展示で大きく変わりました':'展示で変わったこと'}</h3><p class="sub">展示前（出走表だけ）の予想と、展示・進入・オリジナル展示を入れた今の予想の違い。${big?'大きく変わったレースは荒れやすく、11/5〜7では本線の的中29%（ふだんは40%）でした。':''}</p><ul>${items.join('')}</ul></div>`;
 }
@@ -2324,7 +2337,7 @@ function pieHtml(H,pH,rows,jcd){
 }
 function headHtml(r,a){
   if(!a||!a.combos||!a.combos.length)return '';
-  const P={};a.combos.forEach(c=>P[c.k]=c.pAi);
+  const P={};a.combos.forEach(c=>P[c.k]=a.cal?pcOf(a,c.k):c.pAi);
   const byW=a.boats.slice().sort((x,y)=>y.pWin-x.pWin);
   let def=byW[0].waku;
   if(a.ink&&a.ink.km&&a.ink.km.length&&a.ink.lose>=0.5)def=a.ink.km[0].waku;
@@ -2332,7 +2345,7 @@ function headHtml(r,a){
   const tbl=H=>{const pH=Object.entries(P).reduce((t,[k,v])=>t+(k[0]===String(H)?v:0),0);if(pH<=0)return '';
     const rows=a.boats.filter(b=>b.waku!==H).map(b=>{const w=String(b.waku);let p2=0,p3=0;
       for(const k in P){if(k[0]!==String(H))continue;if(k[2]===w)p2+=P[k];if(k[4]===w)p3+=P[k];}
-      return {w:b.waku,p2:HEAD_CAL2(p2/pH),p3:p3/pH};}).sort((x,y)=>(y.p2+y.p3)-(x.p2+x.p3));
+      return {w:b.waku,p2:a.cal?p2/pH:HEAD_CAL2(p2/pH),p3:p3/pH};}).sort((x,y)=>(y.p2+y.p3)-(x.p2+x.p3));
     const m2=Math.max(...rows.map(x=>x.p2)),m3=Math.max(...rows.map(x=>x.p3));
     return `<div class="hd-tbl" data-h="${H}"${H===def?'':' hidden'}><p class="sub">${bn(H)} <b>${nm(H)}</b> が1着のとき（AIの1着率 ${pct(pH)}）</p>
       <table class="hd-t"><thead><tr><th>艇</th><th>2着率</th><th>3着率</th><th>2・3着</th></tr></thead><tbody>
@@ -2340,9 +2353,9 @@ function headHtml(r,a){
       </tbody></table>${pieHtml(H,pH,rows,r.jcd)}</div>`;};
   return `<div class="panel hdp"><h3>先頭艇別の2着率・3着率</h3>
     <p class="sub">1着に置く艇を選ぶと、ほかの艇が2着・3着に来る確率を出します（AIの3連単の見込みから計算）。最初に出ているのは${a.ink&&a.ink.lose>=0.5?'負け方の予想のいちばん上の艇':'AIの1着率が一番高い艇'}です。</p>
-    <div class="hd-seg">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>`<button type="button" class="hd-btn${b.waku===def?' on':''}" data-h="${b.waku}">${b.waku}<small>${pct(b.pWin)}</small></button>`).join('')}</div>
+    <div class="hd-seg">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>`<button type="button" class="hd-btn${b.waku===def?' on':''}" data-h="${b.waku}">${b.waku}<small>${pct(a.cal?a.cal.w[String(b.waku)]||0:b.pWin)}</small></button>`).join('')}</div>
     ${byW.map(b=>tbl(b.waku)).join('')}
-    <p class="hint">11/12〜27の1,992レースで答え合わせ：40%台まではほぼ見込みどおり。50%を超える2着率は出しすぎだったので、実際の率に合わせて縮めています。ボタンは枠番の順、下の％はAIの1着率。</p></div>`;
+    <p class="hint">12/11〜：AIの学習に入っていない11/20〜12/10の3,088Rの結果に合わせて補正した確率から計算しています（11/20〜30で作って12/1〜10で確かめると、2着率 54%→実際50%、3着率 33%→32%）。ボタンは枠番の順、下の％はAIの1着率（補正後）。</p></div>`;
 }
 // 12/4 殿：先頭艇別の下に、イン飛び（1号艇が1着を逃す）の目を発生確率の高い順に、締切前オッズと並べて出す。
 // 18点（12/4 殿「18点お願い」。上から12点が特別戦予想・穴予想（AI）が12/5から買う形と同じ並び）。上から順に買ったときの確率の合計と合成オッズも出す
@@ -2351,7 +2364,8 @@ function tobiTopHtml(r,a,nige){ // nige=true は1号艇1着の目（イン逃げ
   const c0=a.combos.filter(c=>nige?c.k[0]==='1':c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi).slice(0,18);if(!c0.length)return '';
   // 12/4 殿：上位12点は1着・2着でそろえて並べる（1着はAIの1着率が高い艇から、2着・3着は番号順）。13〜18点目は発生確率の順のまま。「順」は確率の順位
   const all=a.combos.filter(c=>nige?c.k[0]==='1':c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi);
-  const rk={};all.forEach((c,i)=>rk[c.k]=i+1);
+  const PC=c=>a.cal?pcOf(a,c.k):c.pAi; // 12/11：表示する確率は補正後（どの目を買うかは今までどおり）
+  const rk={};all.slice().sort((x,y)=>PC(y)-PC(x)).forEach((c,i)=>rk[c.k]=i+1);
   const pw={};a.boats.forEach(b=>pw[b.waku]=b.pWin);
   // 12/8 殿：イン逃げページは6点（1-abc-abc：2着・3着ともAIの上位3艇。逃げレースの選定と同じ）で線を引き、配分は1点2,000円
   const six=nige?nigeForm(a,r):null;
@@ -2360,7 +2374,7 @@ function tobiTopHtml(r,a,nige){ // nige=true は1号艇1着の目（イン逃げ
   const cs=six?all.filter(c=>six.keys.includes(c.k)).sort((x,y)=>(x.k[2]-y.k[2])||(x.k[4]-y.k[4])).concat(all.filter(c=>!six.keys.includes(c.k)).slice(0,12))
     :c0.slice(0,N).sort((x,y)=>(pw[y.k[0]]-pw[x.k[0]])||(x.k[0]-y.k[0])||(x.k[2]-y.k[2])||(x.k[4]-y.k[4])).concat(c0.slice(N));
   const od=ODDS.date===dateSel?oddsOf(r):null,res=resultOf(r);
-  const pT=a.combos.reduce((t,c)=>t+((nige?c.k[0]==='1':c.k[0]!=='1')?c.pAi:0),0);
+  const pT=a.combos.reduce((t,c)=>t+((nige?c.k[0]==='1':c.k[0]!=='1')?PC(c):0),0);
   // 12/5 殿：「発生確率順」と「買い目順」（上の12点を1着・2着でそろえた並び）を切り替えるボタン。選んだ方を覚えておく
   const ord=LS.get('tobiOrd','kaime');
   // 12/7 殿：オッズの横に、上位12点へ12,000円を配分した例（どの目が当たっても同じくらい戻るように100円単位。特別戦予想は12/7からこの配分で買う）
@@ -2371,12 +2385,12 @@ function tobiTopHtml(r,a,nige){ // nige=true は1号艇1着の目（イン逃げ
   const anSep=()=>`<tr class="tb-sep"><td colspan="7">▲ 穴予想（AI）の6点・1号艇${esc(c1||'?')}${m6!=null?`・合成${m6.toFixed(1)}倍`:''} → ${AX&&AX.f?'<b>買い</b>':AX&&AX.wait?(AX.ex?'展示待ち':'オッズ待ち'):'見送り'}</td></tr>`;
   const alRet=AL?Math.min(...k12.map(k=>Math.floor(AL.st[k]*od.o[k]))):null;
   const body=(cs,key)=>{let cp=0,ci=0,ok=true;
-  return `<tbody data-ord="${key}"${nige||key===ord?'':' hidden'}>`+cs.map((c,i)=>{const o=od&&od.o[c.k];cp+=c.pAi;if(o)ci+=1/o;else ok=false;const m=ok&&ci?1/ci:null;
-    return `<tr${res&&res.order===c.k?' class="tb-hit"':''}${i===N-1&&cs.length>N?' data-cut="1"':''}><td class="n">${rk[c.k]}</td><td><span class="nums">${comboHtml(c.k)}</span></td><td class="n"><b>${pct(c.pAi)}</b></td><td class="n">${o?o:'-'}</td><td class="n">${AL&&AL.st[c.k]?AL.st[c.k].toLocaleString():'-'}</td><td class="n">${pct(cp)}</td><td class="n${m!=null&&(AN?(i===N-1&&anOK(m)):(nige?(i===N-1&&six&&m>=nigeConf(r).minSyn&&!(nigeConf(r).maxSyn&&m>=nigeConf(r).maxSyn)):m>=5))?' hd-top':''}">${m!=null?m.toFixed(1)+'倍':'-'}</td></tr>${nige&&six&&i===N-1&&cs.length>N?`<tr class="tb-sep"><td colspan="7">▲ ここまでが推奨${N}点（${esc(six.label)}${m!=null?`・合成${m.toFixed(2)}倍`:''}）　▼ 推奨外で確率が高い12点</td></tr>`:''}${AN&&i===N-1&&cs.length>N?anSep():''}`;}).join('')+'</tbody>';};
+  return `<tbody data-ord="${key}"${nige||key===ord?'':' hidden'}>`+cs.map((c,i)=>{const o=od&&od.o[c.k];cp+=PC(c);if(o)ci+=1/o;else ok=false;const m=ok&&ci?1/ci:null;
+    return `<tr${res&&res.order===c.k?' class="tb-hit"':''}${i===N-1&&cs.length>N?' data-cut="1"':''}><td class="n">${rk[c.k]}</td><td><span class="nums">${comboHtml(c.k)}</span></td><td class="n"><b>${pct(PC(c))}</b></td><td class="n">${o?o:'-'}</td><td class="n">${AL&&AL.st[c.k]?AL.st[c.k].toLocaleString():'-'}</td><td class="n">${pct(cp)}</td><td class="n${m!=null&&(AN?(i===N-1&&anOK(m)):(nige?(i===N-1&&six&&m>=nigeConf(r).minSyn&&!(nigeConf(r).maxSyn&&m>=nigeConf(r).maxSyn)):m>=5))?' hd-top':''}">${m!=null?m.toFixed(1)+'倍':'-'}</td></tr>${nige&&six&&i===N-1&&cs.length>N?`<tr class="tb-sep"><td colspan="7">▲ ここまでが推奨${N}点（${esc(six.label)}${m!=null?`・合成${m.toFixed(2)}倍`:''}）　▼ 推奨外で確率が高い12点</td></tr>`:''}${AN&&i===N-1&&cs.length>N?anSep():''}`;}).join('')+'</tbody>';};
   return `<div class="panel tbp"><h3>${nige?'イン逃げ':'イン飛び'}の発生確率が高い買い目</h3>
     <p class="sub">${nige?`上の${N}点が推奨買い目（${six?esc(six.label):''}、1点${six?six.u.toLocaleString():'-'}円）、線の下は推奨${N}点に入らない1号艇1着の目でAIの発生確率が高い12点（1号艇が1着になる確率 ${pct(pT)}）`:`1号艇が1着を逃したときの目を、AIの発生確率が高い18点（1号艇が1着を逃す確率 ${pct(pT)}）`}。オッズは${od?od.kind:'まだありません（締切15分前ごろから）'}。</p>
     ${nige?'':`<div class="hd-seg">${[['kaime','買い目順'],['prob','発生確率順']].map(([k,l])=>`<button type="button" class="hd-btn tb-ord${k===ord?' on':''}" data-ord="${k}">${l}</button>`).join('')}</div>`}
-    <div class="tablebox"><table class="hd-t"><thead><tr><th>順</th><th style="text-align:center;font-size:.78em">買い目</th><th style="text-align:center">確率</th><th>オッズ</th><th style="text-align:center">配分</th><th>累計</th><th style="text-align:center">合成</th></tr></thead>${body(cs,'kaime')}${nige?'':body(c0,'prob')}</table></div>
+    <div class="tablebox"><table class="hd-t"><thead><tr><th>順</th><th style="text-align:center;font-size:.78em">買い目</th><th style="text-align:center">確率</th><th>オッズ</th><th style="text-align:center">配分</th><th>累計</th><th style="text-align:center">合成</th></tr></thead>${body(cs,'kaime')}${nige?'':body(c0.slice().sort((x,y)=>PC(y)-PC(x)),'prob')}</table></div>
     ${AN?`<p class="sub">穴予想（AI）：1号艇A2は6点の合成7倍以上で12,000円を配分、1号艇B1は合成10倍以上15倍未満で1点2,000円の均等、B2・A1は買いません。${AL&&AX&&AX.f?`この形で買うと計${AL.tot.toLocaleString()}円・当たると約${Math.min(...k12.map(k=>Math.floor(AL.st[k]*od.o[k]))).toLocaleString()}円〜。`:''}</p>`:AL&&!six?`<p class="sub">配分の例：上の12点に12,000円を、どの目が当たっても同じくらい戻るように100円単位で分けると計${AL.tot.toLocaleString()}円・当たると約${alRet.toLocaleString()}円（12点の合成オッズ${(1/k12.reduce((t,k)=>t+1/od.o[k],0)).toFixed(1)}倍）。</p>`:''}
     <p class="hint">${nige?`上の${N}点は推奨買い目（1号艇1着の目でAIの確率が高い${N}点）を2着・3着の番号順に、線の下は残りの目を発生確率の順に並べています。「順」は1号艇1着の目の中での発生確率の順位、「確率」はAIの発生確率、「配分」は推奨${N}点の1点${six?six.u.toLocaleString():'-'}円、「累計」は1行目からその行までを全部買ったときに当たる確率、「合成」はそのときの合成オッズ（1÷Σ(1÷オッズ)）。${N}行目の「合成」が推奨${N}点の合成オッズで、選定の線（${N===9?'2倍以上3倍未満':'3倍以上'}）に入ると緑。`:'「買い目順」は上の'+(AN?'6点':'12点')+'を1着・2着でそろえて並べ（1着はAIの1着率が高い艇から）、'+(AN?'7点目':'13点目')+'からは発生確率の順。「発生確率順」は18点すべて確率の高い順。「順」は発生確率の順位。「確率」はAIの発生確率、「累計」は表の1行目からその行までを全部買ったときに当たる確率、「合成」はそのとき同じ払戻になるよう配分した倍率（1÷Σ(1÷オッズ)）。「合成」が「1÷累計」より高ければ、AIの見込みでは釣り合うリターンがあります。'+(AN?'「配分」は穴予想（AI）の金額（A2は配分・B1は1点2,000円）。6行目の「合成」が穴予想の6点の合成オッズで、買う条件を満たすと緑。6番目の下の線までが穴予想（AI）の6点です（12/11〜）。':'緑は5倍以上。12番目の下の線までが、特別戦予想が買う12点です。')}</p></div>`;
 }
@@ -2446,7 +2460,7 @@ function planHtml(a,res){
       <optgroup label="1点の基本">${[100,500,1000,2000,3000,5000].map(v=>`<option value="${v}"${v===unit?' selected':''}>1点 ${yen(v)}〜</option>`).join('')}</optgroup></select></div>
     <div class="forms">${fh}</div>
     <table><thead><tr><th>買い目</th><th>確率</th><th>金額</th><th>当たれば<small>（推定）</small></th></tr></thead><tbody>
-    ${P.rows.map(x=>`<tr class="${x.mul>1?'big':''}${res&&res.order===x.k?' hit':''}"><td>${comboHtml(x.k)}</td><td>${pct(x.pAi)}</td><td>${yen(x.stake)}</td><td class="${x.gami?'warn':''}">${yen(x.back)}${x.gami?' 損':''}</td></tr>`).join('')}
+    ${P.rows.map(x=>`<tr class="${x.mul>1?'big':''}${res&&res.order===x.k?' hit':''}"><td>${comboHtml(x.k)}</td><td>${pct(a&&a.cal?pcOf(a,x.k):x.pAi)}</td><td>${yen(x.stake)}</td><td class="${x.gami?'warn':''}">${yen(x.back)}${x.gami?' 損':''}</td></tr>`).join('')}
     </tbody></table>
     <p class="foot">合計 ${yen(P.total)}・${P.rows.length}点・的中確率 ${pct(P.hitP)}・期待回収 ${(P.evBack/P.total*100).toFixed(0)}%${P.rows.some(x=>x.gami)?'・「損」は当たっても合計を下回る買い目':''}</p></div>`;
 }
@@ -2456,7 +2470,7 @@ function renderYoso(){
   const a=A(r); if(!a){el.innerHTML=`<div class="empty">このレースは出走データが不完全です。</div>`;return;}
   const lv=LEVEL[a.level], p=pk(r.id), res=resultOf(r), bf=r.before||{};
   const maxWin=Math.max(...a.boats.map(b=>b.pWin));
-  const rowC=(c,ana)=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,c.pAi/a.combos[0].pAi*100)}%"></span></span><span class="val">${pct(c.pAi)}</span></li>`;
+  const rowC=(c,ana)=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,(a.cal?pcOf(a,c.k)/Math.max(...Object.values(a.cal.pc)):c.pAi/a.combos[0].pAi)*100)}%"></span></span><span class="val">${pct(a.cal?pcOf(a,c.k):c.pAi)}</span></li>`;
   const anaEV=a.ana.length?avg(a.ana.map(c=>c.ev)):0;
   const wx=[bf.weather,windTxt(bf),bf.wave!=null?'波'+bf.wave+'cm':null].filter(Boolean).join(' ');
   el.innerHTML=`<div style="display:grid;gap:18px">
@@ -2475,7 +2489,7 @@ function renderYoso(){
         <ul class="combo-list">${a.form.h.keys.map(k=>a.combos.find(c=>c.k===k)).filter(Boolean).map(c=>rowC(c,false)).join('')}</ul>
         <p class="foot">的中見込み${Math.round(FORM_TARGET*100)}%に届く一番少ない点数で組んだ形（1着はAIの上位3艇から1〜2艇）。過去の検証（学習に使っていない8,848R）：平均5.8点・見込み33%→実際32%。</p>`:''}</div>
       <div class="panel ana"><h3><span class="mark">穴</span>本線と重ならないフォーメーション</h3>
-        <div class="expect man-${manOf(a.manP).cls}"><span class="lbl">万舟期待</span><b>${manOf(a.manP).t}</b><span class="num">万舟になる確率 ${pct(a.manP)}（全レースの平均は約${Math.round(MAN_AVG*100)}%）</span></div>
+
         ${a.form&&a.form.a?`${formRow('フォーメーション',a.form.a)}
         <ul class="combo-list">${a.ana.map(c=>rowC(c,true)).join('')}</ul>
         <p class="foot">本線のフォーメーションと1点も重ならない目だけで、的中見込み${Math.round(FORM_ANA*100)}%に届く一番少ない点数で組んだ形。過去の検証：平均3.1点・見込み12%→実際12%。</p>`
@@ -2535,7 +2549,7 @@ function raceHead(r,a){
       <span class="meta">${r.distance?r.distance+'m':''} ・締切 ${esc(r.deadline||'-')}${r.day?' ・'+esc(r.day):''}</span>
       <span class="pill ${a.level}">${lv[0]}</span>
       <span class="pill exp-${expectOf(a.cover).cls}">本線 ${expectOf(a.cover).st}</span>
-      ${a.manP>=0.20?`<span class="pill man-hi">万舟期待 ${pct(a.manP)}</span>`:''}
+
       <span class="pill tobu-${tobuOf(a.one.tobu).cls}">1号艇が飛ぶ ${pct(a.one.tobu)}</span>
       ${wx?`<span class="pill info">${esc(wx)}</span>`:''}
       ${res?`<span class="pill kata">結果 ${esc(res.order||res.note||'')} ${res.payout?yen(res.payout):''}</span>`:''}
@@ -2588,7 +2602,7 @@ function renderTable(){
   const a=A(r); if(!a){el.innerHTML=`<div class="empty">このレースは出走データが不完全です。</div>`;return;}
   const res=resultOf(r), bf=r.before||{};
   const maxWin=Math.max(...a.boats.map(b=>b.pWin));
-  const rowC=(c,ana)=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,c.pAi/a.combos[0].pAi*100)}%"></span></span><span class="val">${pct(c.pAi)}</span></li>`;
+  const rowC=(c,ana)=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,(a.cal?pcOf(a,c.k)/Math.max(...Object.values(a.cal.pc)):c.pAi/a.combos[0].pAi)*100)}%"></span></span><span class="val">${pct(a.cal?pcOf(a,c.k):c.pAi)}</span></li>`;
   const anaEV=a.ana.length?avg(a.ana.map(c=>c.ev)):0;
   const wx=[bf.weather,windTxt(bf),bf.wave!=null?'波'+bf.wave+'cm':null].filter(Boolean).join(' ');
   el.innerHTML=`<div style="display:grid;gap:14px">
@@ -2625,7 +2639,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
   const a=A(r); if(!a){el.innerHTML=`<div class="empty">このレースは出走データが不完全です。</div>`;return;}
   const lv=LEVEL[a.level], p=pk(r.id), res=resultOf(r), bf=r.before||{};
   const maxWin=Math.max(...a.boats.map(b=>b.pWin));
-  const rowC=(c,ana)=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,c.pAi/a.combos[0].pAi*100)}%"></span></span><span class="val">${pct(c.pAi)}</span></li>`;
+  const rowC=(c,ana)=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,(a.cal?pcOf(a,c.k)/Math.max(...Object.values(a.cal.pc)):c.pAi/a.combos[0].pAi)*100)}%"></span></span><span class="val">${pct(a.cal?pcOf(a,c.k):c.pAi)}</span></li>`;
   const anaEV=a.ana.length?avg(a.ana.map(c=>c.ev)):0;
   el.innerHTML=`<div style="display:grid;gap:18px">
     ${summaryHtml(r,a,res)}
@@ -2650,7 +2664,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='209';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='210';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
@@ -2689,7 +2703,7 @@ function copyForClaude(r,a){
   const data={レース:`${fmtDate(r.date)} ${r.venue||VENUES[r.jcd]} ${r.rno}R ${r.name||''} ${r.distance||''}m 締切${r.deadline||''}`,
     風波:r.before?{風速:r.before.windSpeed,波高:r.before.wave}:null,
     艇:a.boats.map(b=>({枠:b.waku,選手:b.name,級:b.cls,全国勝率:b.natWin,当地勝率:b.locWin,モーター2連:b.motor2,ST:b.st,F:b.f,展示:b.exTime,チルト:b.tilt,進入:b.course,AI1着率:+(b.pWin*100).toFixed(1)})),
-    AI本線:a.honsen.map(c=>`${c.k} ${(c.pAi*100).toFixed(1)}%`),AI穴:a.ana.map(c=>`${c.k} ${(c.pAi*100).toFixed(1)}%`)};
+    AI本線:a.honsen.map(c=>`${c.k} ${(pcOf(a,c.k)*100).toFixed(1)}%`),AI穴:a.ana.map(c=>`${c.k} ${(pcOf(a,c.k)*100).toFixed(1)}%`)};
   const text=`艇読みAIのこのレースを解説して。展開予想、本線と穴の根拠、注意点を短く。\n${JSON.stringify(data)}`;
   const done=()=>toast('コピーしました。Claudeのチャットに貼り付けてください');
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,()=>fallbackCopy(text,done));}else fallbackCopy(text,done);
@@ -2852,7 +2866,7 @@ function manshuOf(r){
   const ws=num(r.before&&r.before.windSpeed),wv=num(r.before&&r.before.wave);
   if((ws!=null&&ws>=5)||(wv!=null&&wv>=5)){tags.push('風・波');pts.push(`水面は${windTxt(r.before)||'風'+(ws??'-')+'m'}・波${wv??'-'}cm。`);}
   // AIの見立て
-  pts.push(`AIの評価：この組は120通り中${aiRank}番目（確率${(cmb.pAi*100).toFixed(1)}%）。レース前の万舟期待は${Math.round(a.manP*100)}%${a.manP>=0.2?'（荒れ狙いの対象）':''}。${a.honsen.some(c=>c.k===res.order)?'本線に入っていた。':a.ana.some(c=>c.k===res.order)?'穴に入っていた。':''}`);
+  pts.push(`AIの評価：この組は120通り中${aiRank}番目（確率${((a.cal?pcOf(a,cmb.k):cmb.pAi)*100).toFixed(1)}%）。${a.honsen.some(c=>c.k===res.order)?'本線に入っていた。':a.ana.some(c=>c.k===res.order)?'穴に入っていた。':''}`);
   if(!res.km)pts.push('決まり手・本番のST：この日の分は公式の結果ページからまだ取得していません。');
   const kind=tags.includes('イン飛び')?(tags.includes('外からの1着')?'イン飛び＋外の1着':'イン飛び'):f1===1?'2・3着の波乱':'インが負けた';
   return {r,a,res,ord,pop,aiRank,pAi:cmb.pAi,pts,tags,kind,flagged:a.manP>=0.2};
