@@ -1948,7 +1948,7 @@ function tenkaiOf(r,a){
     // 7〜11月の9.2万スタートで確認: 内より早い（先）とまくり系の1着が2倍、内が凹むと外のまくり系が1.3〜1.7倍
     if(x.lead>=0.03&&d['まくり'])d['まくり']*=1.6; if(x.dent&&d['まくり'])d['まくり']*=0.6;
     const inn=sl.find(y=>y.course===b.course-1); if(inn&&inn.dent){if(d['まくり'])d['まくり']*=1.5;if(d['まくり差し'])d['まくり差し']*=1.5;}
-    const Z=sum(Object.values(d));for(const k in d)sc.push({waku:b.waku,course:b.course,km:k,p:b.pWin*d[k]/Z});});
+    const Z=sum(Object.values(d));for(const k in d)sc.push({waku:b.waku,course:b.course,km:k,p:(a.cal?a.cal.w[String(b.waku)]||0:b.pWin)*d[k]/Z});});
   sc.sort((p,q)=>q.p-p.p);
   // 文章
   const t=[],c1=sl[0],top=sc[0];
@@ -2664,7 +2664,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='210';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='211';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
