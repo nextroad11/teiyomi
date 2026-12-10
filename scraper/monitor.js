@@ -92,26 +92,42 @@ async function notify(title, body) {
   for (let i = 0; i < 14; i++) { const t = new Date(jstNow.getTime() - i * 864e5); days.push(t.toISOString().slice(0, 10).replace(/-/g, '')); }
   const M = {}; // name -> [{p, y}]
   const add = (k, p, y) => { if (p == null || !isFinite(p)) return; (M[k] = M[k] || []).push([p, y ? 1 : 0]); };
-  let races = 0, renderRun = 0, renderErr = 0; const RE = {};
+  let races = 0, plDays = 0, renderRun = 0, renderErr = 0; const RE = {};
   const slit = { rho: [], dent: [0, 0], lead: [0, 0] };
   for (const d of days.slice().reverse()) {
     const f = path.join(dataDir, d + '.json');
     if (!fs.existsSync(f)) continue;
     ctx.__races = readJSON(f).races || []; ctx.__d = d;
     await vm.runInContext('(async()=>{dateSel=__d;races=__races;ODDS={date:null,races:{}};await loadOdds(true);ANA_PICK={date:null};})()', ctx);
-    const rows = vm.runInContext(`(()=>{const out=[];
-      for(const r of races){const res=r.result||{};if(r.cancel||!res.order||!(r.before&&r.before.complete))continue;let a=null;try{a=A(r);}catch(e){}if(!a||!a.cal)continue;
-        const o=res.order.split('-'),C=a.cal,P=k=>C.pc[k]||0;
-        const head=o[0],pH=C.w[head]||0,cond=[];
-        if(pH>0)for(const w of ['1','2','3','4','5','6']){if(w===head)continue;let p2=0,p3=0;for(const k in C.pc){if(k[0]!==head)continue;if(k[2]===w)p2+=C.pc[k];if(k[4]===w)p3+=C.pc[k];}cond.push([p2/pH,o[1]===w,p3/pH,o[2]===w]);}
-        let ck=null;try{ck=tenkaiCheck(r,a);}catch(e){}
-        let sc=null;try{sc=tenkaiOf(r,a).sc[0];}catch(e){}
-        const ord=a.boats.slice().sort((x,y)=>(C.w[String(y.waku)]||0)-(C.w[String(x.waku)]||0));
-        out.push({o,km:res.km||null,w:C.w,p3:C.p3,p2:C.p2,one:C.one,ink:a.ink?{lose:a.ink.lose,km:a.ink.km.map(x=>[x.waku,x.km,x.p])}:null,
-          pk:P(res.order),pall:Object.entries(C.pc).map(([k,v])=>[v,k===res.order]),cond,
-          ck:ck?{same:ck.same,rho:ck.rho,rows:ck.rows.map(x=>[!!x.dent,!!x.actDent,x.course>1&&x.lead>=0.03,!!x.actLead,x.course])}:null,
-          sc:sc?[sc.waku,sc.km,sc.p]:null,mark:ord[0].waku});}
-      return out;})()`, ctx);
+    // 12/11：答え合わせは「締切前に記録した数字」（enc/predlog）で行う。AIは毎日学び直すので、今のAIで計算し直すと学習済みの日になるため
+    const plf = path.join(dataDir, 'enc', 'predlog', d + '.json');
+    let PL = null;
+    if (fs.existsSync(plf) && process.env.APP_PASS) { try {
+      const crypto = require('crypto'), box = readJSON(plf), key = crypto.pbkdf2Sync(Buffer.from(process.env.APP_PASS.trim().normalize('NFKC'), 'utf8'), Buffer.from('teiyomi-v1'), 310000, 32, 'sha256');
+      const iv = Buffer.from(box.iv, 'base64'), ct = Buffer.from(box.ct, 'base64'), dc = crypto.createDecipheriv('aes-256-gcm', key, iv); dc.setAuthTag(ct.subarray(ct.length - 16));
+      PL = JSON.parse(Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]).toString('utf8')); } catch (e) { console.log(d, '記録の復号に失敗'); } }
+    const rows = [];
+    if (PL) { plDays++;
+      const KK = []; for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) for (let z = 1; z <= 6; z++) if (x !== y && y !== z && x !== z) KK.push(x + '-' + y + '-' + z);
+      const stv = s_ => { s_ = String(s_ || '').trim(); if (!s_ || /^[FLK]/.test(s_)) return null; const v = parseFloat(s_[0] === '.' ? '0' + s_ : s_); return v >= 0 && v <= 0.6 ? v : null; };
+      for (const r of ctx.__races) { const res = r.result || {}, L = PL[r.id]; if (r.cancel || !res.order || !L) continue;
+        const o = res.order.split('-'), W = {}, P3 = {}; ['1', '2', '3', '4', '5', '6'].forEach((k, i) => { W[k] = L.w[i]; P3[k] = L.p3[i]; });
+        const pc = {}; KK.forEach((k, i) => pc[k] = L.pc[i]);
+        const head = o[0], pH = W[head] || 0, cond = [];
+        if (pH > 0) for (const w of ['1', '2', '3', '4', '5', '6']) { if (w === head) continue; let p2 = 0, p3 = 0; for (const k in pc) { if (k[0] !== head) continue; if (k[2] === w) p2 += pc[k]; if (k[4] === w) p3 += pc[k]; } cond.push([p2 / pH, o[1] === w, p3 / pH, o[2] === w]); }
+        let ck = null;
+        if (L.sl && res.st && res.st.length === 6) { const act = {}; res.st.forEach((x, i) => act[i + 1] = { waku: +x[0], st: stv(x[1]) });
+          const same = L.sl.every(x => act[x[1]] && act[x[1]].waku === x[0]);
+          const rws = L.sl.map(([w, c, pred, dent, lead]) => { const A_ = act[c], nb = [act[c - 1], act[c + 1]].filter(v => v && v.st != null).map(v => v.st);
+            const ad = !!(A_ && A_.st != null && nb.length && A_.st - Math.min(...nb) >= 0.03 && nb.every(v => A_.st - v >= 0.015));
+            const al = !!(c > 1 && A_ && A_.st != null && act[c - 1] && act[c - 1].st != null && act[c - 1].st - A_.st >= 0.03);
+            return [!!dent, ad, c > 1 && !!lead, al, c, pred, A_ ? A_.st : null]; });
+          let rho = null; if (same && rws.every(x => x[6] != null)) { const rk = v => { const q = v.map((x, i) => [x, i]).sort((p, q2) => p[0] - q2[0]), out = []; q.forEach((p, k) => out[p[1]] = k); return out; };
+            const ra = rk(rws.map(x => x[5])), rb = rk(rws.map(x => x[6])); rho = 1 - 6 * ra.reduce((t, v, i) => t + (v - rb[i]) ** 2, 0) / (6 * 35); }
+          ck = { same, rho, rows: rws }; }
+        rows.push({ o, km: res.km || null, w: W, p3: P3, one: { in2: L.in2, tobu: 1 - (P3['1'] || 0) }, ink: L.ink, pall: KK.map(k => [pc[k], k === res.order]), cond, ck, sc: L.sc && L.sc[0] ? L.sc[0] : null });
+      }
+    }
     for (const x of rows) {
       races++;
       for (const w of ['1', '2', '3', '4', '5', '6']) {
@@ -160,10 +176,13 @@ async function notify(title, body) {
   if (slit.lead[0] >= 300 && slit.lead[1] / slit.lead[0] < 0.35) bad.push(`スリットののぞきの当たりが ${Math.round(slit.lead[1] / slit.lead[0] * 100)}%（基準43%）`);
   lines.push(`画面の描画：${renderRun}回・エラー${renderErr}`);
   if (renderErr) bad.push(`画面の描画でエラー ${renderErr}回（${Object.keys(RE).slice(0, 3).join(' / ')}）`);
-  if (races < 300) bad.push(`見張りに使えたレースが${races}Rしかない（データの取り込みを確認）`);
-  console.log(`見張り 直近14日 ${races}R`); lines.forEach(l => console.log(l));
+  // 記録が3日分たまるまでは、ずれの判定はしない（帯ごとのレース数も足りない）。描画のエラーだけ見る
+  const judged = plDays >= 3;
+  if (!judged) { for (let i = bad.length - 1; i >= 0; i--) if (!bad[i].startsWith('画面の描画')) bad.splice(i, 1); }
+  else if (races < 300) bad.push(`見張りに使えた記録が${races}Rしかない（予想の記録・結果の取り込みを確認）`);
+  console.log(`見張り 直近14日のうち予想の記録がある${plDays}日 ${races}R${judged ? '' : '（3日分たまるまで、ずれの判定はしない）'}`); lines.forEach(l => console.log(l));
   fs.writeFileSync(outFile, JSON.stringify({ at: new Date().toISOString(), races, bad, lines }));
-  if (bad.length) await notify('⚠ 艇読みAI 見張り：数字のずれ・エラー', `直近14日の${races}Rで確かめた結果\n` + bad.slice(0, 8).join('\n') + '\n（★の帯は、AIの値と実際が6ポイント以上ずれ、偶然では説明できない）');
+  if (bad.length) await notify('⚠ 艇読みAI 見張り：数字のずれ・エラー', `直近14日の${races}Rで確かめた結果\n` + bad.slice(0, 8).join('\n') + '\n（締切前に記録した画面の数字で答え合わせ。AIの値と実際が6ポイント以上ずれ、偶然では説明できない帯）');
   else console.log('ずれ・エラーなし（通知しない）');
   process.exit(0);
 })();
