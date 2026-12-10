@@ -78,7 +78,7 @@ const TOL = 0.06;   // 帯の平均で6ポイント以上ずれ、しかも偶�
 const MINN = 80;    // 帯のレース（艇）数がこれ未満なら判定しない
 async function notify(title, body) {
   const topic = (process.env.NTFY_TOPIC || '').trim();
-  if (!topic) { console.log('[通知なし]', title, '|', body); return; }
+  if (!topic || topic === 'none') { console.log('[通知なし]', title, '|', body); return; }
   const r = await fetch(`https://ntfy.sh/${topic}`, { method: 'POST', body, headers: { Title: `=?UTF-8?B?${Buffer.from(title).toString('base64')}?=`, Priority: '4', Tags: 'warning' } });
   console.log('通知', r.status);
 }

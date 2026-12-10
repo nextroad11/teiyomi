@@ -28,7 +28,7 @@ jobs:
       - name: 見張り
         env:
           APP_PASS: ${{ secrets.APP_PASS }}
-          NTFY_TOPIC: ${{ inputs.dry && '' || secrets.NTFY_TOPIC }}
+          NTFY_TOPIC: ${{ inputs.dry == true && 'none' || secrets.NTFY_TOPIC }}
         run: |
           mkdir -p /tmp/plain
           python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
