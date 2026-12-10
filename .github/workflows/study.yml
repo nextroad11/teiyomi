@@ -36,7 +36,7 @@ jobs:
             cp data/model.json /tmp/plain/model.json; cp data/stats.json /tmp/plain/stats.json; rm -f data/model.json data/stats.json data/report.json /tmp/train.log
           fi
           D=$(cat study/dates.txt)
-          if [ -f study/full.txt ]; then node scraper/study_full.js data /tmp/plain /tmp/out/rows.json $D; else node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D; fi
+          if [ -f study/disp.txt ]; then node scraper/study_disp.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/full.txt ]; then node scraper/study_full.js data /tmp/plain /tmp/out/rows.json $D; else node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D; fi
           python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json
           if [ -f study/ike_dates.txt ]; then
             node scraper/study_ike.js data /tmp/plain /tmp/out/ike.json $(cat study/ike_dates.txt)
