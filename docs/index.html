@@ -1796,14 +1796,16 @@ function renderTobu(kind='ana'){
 // 検証（11/12〜12/8の特選・選抜）：90R・的中40%・回収率129%（前半109%・後半142%）。予選・一般の基準は特別戦には効かなかった（アラートありでも下がらない、合成2倍台前半は割に合わない）。
 // 12/11 殿「現状ベスト」：11/12〜12/10の予選・一般2,335R・特別戦855Rで、買い目10種×負ける確率7種×合成の下限9種×上限4種×アラート×均等/配分の12,316通りを試し、
 //   前半・後半・一番大きい当たりを除いても100%超えの中で利益が一番大きい形に変える（12/1の画面から表示）。
+//   （負ける確率はアプリと同じ「1−1号艇1着の目の確率の合計」で計算）
 //   予選・一般戦：1号艇1着の目でAIの確率が高い9点・負ける確率35%以下・9点の合成2.0倍以上3倍未満・アラートは見ない・1点1,300円（計11,700円）
-//     → 76R・的中38・160%（前半205%・後半124%、最大を除くと118%）。今までの形は53R・132%で合格248通り中92位
-//   特別戦：1-abc-abcの6点・負ける確率30%以下・合成2.5倍以上・1点2,000円 → 59R・的中28・144%（前半140%・後半146%、最大を除くと126%）。今までの形は100R・118%で186通り中16位
-const NIGE_SEL_FROM='20261201', NIGE_SEL={lose:0.35,minSyn:2.0,maxSyn:3.0,unit:1300,mk:false,n:9}, NIGE_SEL_TK={lose:0.30,minSyn:2.5,unit:2000,mk:false,n:6};
+//     → 79R・的中41・165%（前半206%・後半133%、最大を除くと124%）。今までの形は63R・122%で合格215通り中107位
+//   特別戦：1号艇1着の目でAIの確率が高い3点・負ける確率25%以下・3点の合成3.0倍以上・1点4,000円
+//     → 109R・的中34・131%（前半107%・後半150%、最大を除くと118%）。今までの形は97R・120%で合格276通り中15位
+const NIGE_SEL_FROM='20261201', NIGE_SEL={lose:0.35,minSyn:2.0,maxSyn:3.0,unit:1300,mk:false,n:9}, NIGE_SEL_TK={lose:0.25,minSyn:3.0,unit:4000,mk:false,n:3};
 function nigeConf(r){return raceKind(r)==='tk'?NIGE_SEL_TK:NIGE_SEL;}
 function nigeForm(a,r){const C=nigeConf(r);
-  if(C.n===9){const c1=a.combos.filter(c=>c.k[0]==='1').sort((x,y)=>y.pAi-x.pAi).slice(0,9);if(c1.length<9)return null;
-    return {keys:c1.map(c=>c.k),label:'1号艇1着・AIの上位9点',p:c1.reduce((t,c)=>t+c.pAi,0),n:9,u:C.unit};}
+  if(C.n!==6){const c1=a.combos.filter(c=>c.k[0]==='1').sort((x,y)=>y.pAi-x.pAi).slice(0,C.n);if(c1.length<C.n)return null;
+    return {keys:c1.map(c=>c.k),label:`1号艇1着・AIの上位${C.n}点`,p:c1.reduce((t,c)=>t+c.pAi,0),n:C.n,u:C.unit};}
   const b=nigeForm6(a);return b?{...b,n:6,u:C.unit}:null;}
 function raceKindYo(r){return raceKind(r)==='yo';}
 function raceKind(r){const n=(r.name||'').replace(/\s/g,'');if(/準優|優勝/.test(n)&&!/進出/.test(n))return 'yu';return /特選|特賞|選抜|ドリーム|特別|三Ａ傑/.test(n)?'tk':'yo';}
@@ -1837,7 +1839,7 @@ function nigeRecHtml(r,a){ // 12/8 殿：イン逃げページの「推奨買い
     </tbody></table></div>
     <p style="margin:8px 0 0">${NN}点の合成オッズ <b class="${syn!=null&&syn>=line&&!(CC.maxSyn&&syn>=CC.maxSyn)?'hd-top':''}" style="font-size:1.15em">${syn!=null?syn.toFixed(2)+'倍':'-'}</b>${syn!=null?`　当たると約${ret.toLocaleString()}円以上`:''}　<span class="sub">（${NN}点で当たる見込み ${pct(six.p)}${od?`・オッズは${esc(od.kind)}`:'・オッズは締切15分前ごろから'}）</span></p>
     ${res&&res.order?`<p>${six.keys.includes(res.order)?`<span class="hitbadge">🎯 的中 ${esc(res.order)} ${(res.payout*u/100).toLocaleString()}円</span>`:`外れ（${esc(res.order)}）`}</p>`:''}
-    <p class="hint">${kind==='tk'?'2着・3着ともAIで2着に来やすい上位3艇（1-abc-abc）。':'1号艇1着の目で、AIの確率が高い9点。'}選定の線は${kind==='tk'?'特別戦：負ける確率30%以下・合成2.5倍以上':kind==='yu'?'準優・優勝戦は選定しません':'予選・一般戦：負ける確率35%以下・合成2倍以上3倍未満'}（SG・G1・G2は除く。12/11〜の形）。緑の合成は線を超えています。12/9からの記録用で、買うおすすめではありません。</p></div>`;}
+    <p class="hint">1号艇1着の目で、AIの確率が高い${NN}点。選定の線は${kind==='tk'?'特別戦：負ける確率25%以下・合成3倍以上':kind==='yu'?'準優・優勝戦は選定しません':'予選・一般戦：負ける確率35%以下・合成2倍以上3倍未満'}（SG・G1・G2は除く。12/11〜の形）。緑の合成は線を超えています。12/9からの記録用で、買うおすすめではありません。</p></div>`;}
 function nigeSelHtml(){ // 逃げレースページの上に出す「選定レース」
   if(dateSel<NIGE_SEL_FROM)return '';const hasOdds=ODDS.date===dateSel,L=[];
   for(const r of races){if(r.cancel)continue;let a=null;try{a=A(r);}catch(_){}if(!a||!a.combos)continue;const X=nigeSel(r,a,hasOdds?oddsOf(r):null);if(X.ok||X.wait)L.push({r,X,res:resultOf(r)});}
@@ -1863,10 +1865,10 @@ function nigeSelHtml(){ // 逃げレースページの上に出す「選定レ�
     </button>`;};
   const list=sel=>sel.length?sel.map(card).join(''):'<div class="panel"><p class="sub">まだ選定レースはありません。</p></div>';
   return `<div class="panel"><h3>選定レース（予選・一般戦、${selY.length}R）</h3>
-    <p class="sub">決まり（12/11〜。12/1の画面から同じ形で表示）：SG・G1・G2を除く予選・一般戦で、AIの負ける確率35%以下、展示が出てから、1号艇1着の目でAIの確率が高い9点の合成オッズ2倍以上3倍未満。1点1,300円（計11,700円）。11/12〜12/10の2,335Rで12,316通りを試して一番良かった形（76R・160%）。</p>
+    <p class="sub">決まり（12/11〜。12/1の画面から同じ形で表示）：SG・G1・G2を除く予選・一般戦で、AIの負ける確率35%以下、展示が出てから、1号艇1着の目でAIの確率が高い9点の合成オッズ2倍以上3倍未満。1点1,300円（計11,700円）。11/12〜12/10の2,335Rで12,316通りを試して一番良かった形（79R・165%）。</p>
     ${sum(selY)}</div>${list(selY)}
     <div class="panel"><h3>選定レース（特別戦、${selT.length}R）</h3>
-    <p class="sub">決まり（12/11〜。12/1の画面から同じ形で表示）：SG・G1・G2を除く特選・特賞・選抜などの特別戦で、AIの負ける確率30%以下、1-abc-abcの6点の合成オッズ2.5倍以上（まくりアラートは見ない。準優・優勝戦は選ばない）。1点2,000円（計12,000円）。855Rで試して一番良かった形（59R・144%）。</p>
+    <p class="sub">決まり（12/11〜。12/1の画面から同じ形で表示）：SG・G1・G2を除く特選・特賞・選抜などの特別戦で、AIの負ける確率25%以下、1号艇1着の目でAIの確率が高い3点の合成オッズ3倍以上（まくりアラートは見ない。準優・優勝戦は選ばない）。1点4,000円（計12,000円）。855Rで12,316通りを試して一番良かった形（109R・131%）。</p>
     ${sum(selT)}</div>${list(selT)}`;}
 // 12/8 殿：「逃げレース」ページ。AIのイン逃げ見込み（1号艇1着の確率の合計）60%以上のレースを締切順に並べ、転がし②と同じ9点（1-◯◯◯-◯◯◯◯）と、
 // 12,000円をどの目が当たっても同じくらい戻るように配分したときの払戻を出す。押すと「イン逃げ」ページへ。
@@ -2376,7 +2378,7 @@ function tobiTopHtml(r,a,nige){ // nige=true は1号艇1着の目（イン逃げ
     ${nige?'':`<div class="hd-seg">${[['kaime','買い目順'],['prob','発生確率順']].map(([k,l])=>`<button type="button" class="hd-btn tb-ord${k===ord?' on':''}" data-ord="${k}">${l}</button>`).join('')}</div>`}
     <div class="tablebox"><table class="hd-t"><thead><tr><th>順</th><th style="text-align:center;font-size:.78em">買い目</th><th style="text-align:center">確率</th><th>オッズ</th><th style="text-align:center">配分</th><th>累計</th><th style="text-align:center">合成</th></tr></thead>${body(cs,'kaime')}${nige?'':body(c0,'prob')}</table></div>
     ${AN?`<p class="sub">穴予想（AI）：1号艇A2は6点の合成7倍以上で12,000円を配分、1号艇B1は合成10倍以上15倍未満で1点2,000円の均等、B2・A1は買いません。${AL&&AX&&AX.f?`この形で買うと計${AL.tot.toLocaleString()}円・当たると約${Math.min(...k12.map(k=>Math.floor(AL.st[k]*od.o[k]))).toLocaleString()}円〜。`:''}</p>`:AL&&!six?`<p class="sub">配分の例：上の12点に12,000円を、どの目が当たっても同じくらい戻るように100円単位で分けると計${AL.tot.toLocaleString()}円・当たると約${alRet.toLocaleString()}円（12点の合成オッズ${(1/k12.reduce((t,k)=>t+1/od.o[k],0)).toFixed(1)}倍）。</p>`:''}
-    <p class="hint">${nige?`上の${N}点は推奨買い目（${N===9?'1号艇1着の目でAIの確率が高い9点':'2着・3着ともAIの上位3艇'}）を2着・3着の番号順に、線の下は残りの目を発生確率の順に並べています。「順」は1号艇1着の目の中での発生確率の順位、「確率」はAIの発生確率、「配分」は推奨${N}点の1点${six?six.u.toLocaleString():'-'}円、「累計」は1行目からその行までを全部買ったときに当たる確率、「合成」はそのときの合成オッズ（1÷Σ(1÷オッズ)）。${N}行目の「合成」が推奨${N}点の合成オッズで、選定の線（${N===9?'2倍以上3倍未満':'2.5倍以上'}）に入ると緑。`:'「買い目順」は上の'+(AN?'6点':'12点')+'を1着・2着でそろえて並べ（1着はAIの1着率が高い艇から）、'+(AN?'7点目':'13点目')+'からは発生確率の順。「発生確率順」は18点すべて確率の高い順。「順」は発生確率の順位。「確率」はAIの発生確率、「累計」は表の1行目からその行までを全部買ったときに当たる確率、「合成」はそのとき同じ払戻になるよう配分した倍率（1÷Σ(1÷オッズ)）。「合成」が「1÷累計」より高ければ、AIの見込みでは釣り合うリターンがあります。'+(AN?'「配分」は穴予想（AI）の金額（A2は配分・B1は1点2,000円）。6行目の「合成」が穴予想の6点の合成オッズで、買う条件を満たすと緑。6番目の下の線までが穴予想（AI）の6点です（12/11〜）。':'緑は5倍以上。12番目の下の線までが、特別戦予想が買う12点です。')}</p></div>`;
+    <p class="hint">${nige?`上の${N}点は推奨買い目（1号艇1着の目でAIの確率が高い${N}点）を2着・3着の番号順に、線の下は残りの目を発生確率の順に並べています。「順」は1号艇1着の目の中での発生確率の順位、「確率」はAIの発生確率、「配分」は推奨${N}点の1点${six?six.u.toLocaleString():'-'}円、「累計」は1行目からその行までを全部買ったときに当たる確率、「合成」はそのときの合成オッズ（1÷Σ(1÷オッズ)）。${N}行目の「合成」が推奨${N}点の合成オッズで、選定の線（${N===9?'2倍以上3倍未満':'3倍以上'}）に入ると緑。`:'「買い目順」は上の'+(AN?'6点':'12点')+'を1着・2着でそろえて並べ（1着はAIの1着率が高い艇から）、'+(AN?'7点目':'13点目')+'からは発生確率の順。「発生確率順」は18点すべて確率の高い順。「順」は発生確率の順位。「確率」はAIの発生確率、「累計」は表の1行目からその行までを全部買ったときに当たる確率、「合成」はそのとき同じ払戻になるよう配分した倍率（1÷Σ(1÷オッズ)）。「合成」が「1÷累計」より高ければ、AIの見込みでは釣り合うリターンがあります。'+(AN?'「配分」は穴予想（AI）の金額（A2は配分・B1は1点2,000円）。6行目の「合成」が穴予想の6点の合成オッズで、買う条件を満たすと緑。6番目の下の線までが穴予想（AI）の6点です（12/11〜）。':'緑は5倍以上。12番目の下の線までが、特別戦予想が買う12点です。')}</p></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.tb-ord');if(!b)return;const box=b.closest('.tbp');if(!box)return;LS.set('tobiOrd',b.dataset.ord);
   box.querySelectorAll('.tb-ord').forEach(x=>x.classList.toggle('on',x===b));box.querySelectorAll('tbody[data-ord]').forEach(t=>t.hidden=t.dataset.ord!==b.dataset.ord);});
