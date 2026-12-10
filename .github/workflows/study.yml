@@ -26,6 +26,7 @@ jobs:
           mkdir -p /tmp/plain /tmp/out
           python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
           python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
+          ALERT_TEST=1 node scraper/alert.js data /tmp/plain 20261209 2>&1 | grep -E "件|エラー|失敗" || true
           D=$(cat study/dates.txt)
           node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D
           python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json
