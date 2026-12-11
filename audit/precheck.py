@@ -106,7 +106,12 @@ def check(draft, ev):
         ca, af = ymd(c.get('changed_at', '')), ymd(c.get('applies_from', ''))
         if not ca or not af:
             fails.append(f'変更「{lab}」に changed_at・applies_from が無い')
-        elif af <= ca and not c.get('tono'):
+        elif af < ca and not c.get('tono'):
+            fails.append(f'変更「{lab}」を変えた日（{ca}）より前から当てはめている（結果が出たあとの書き換え）。殿の指示なら tono に引用を書く')
+        elif af == ca and not c.get('tono') and not (c.get('first_race_at') and str(c.get('changed_at')) < str(c.get('first_race_at'))):
+            # 同じ日：その日の最初のレースの締切（first_race_at）より前に変えたときだけ通す
+            fails.append(f'変更「{lab}」を変えた日（{ca}）当日から当てはめている。その日の最初の締切（first_race_at）より前に変えたなら書く。殿の指示なら tono')
+        elif False and not c.get('tono'):
             fails.append(f'変更「{lab}」を変えた日（{ca}）以前から当てはめている（結果が出たあとの書き換え）。殿の指示なら tono に引用を書く')
         if not c.get('approved_by'):
             fails.append(f'変更「{lab}」に承認（approved_by：殿の言葉の引用）が無い')
