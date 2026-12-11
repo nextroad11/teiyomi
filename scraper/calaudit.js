@@ -111,7 +111,13 @@ async function pass(dates, mut) {
     // 前後の文字が同じ「％」どうしを順番を保って対応させる（数が違うページも取りこぼさない）
     const n0 = t0.length, n1 = t1.length, L = Array.from({ length: n0 + 1 }, () => new Int32Array(n1 + 1));
     for (let i = n0 - 1; i >= 0; i--) for (let j = n1 - 1; j >= 0; j--) L[i][j] = t0[i].c === t1[j].c ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-    let i = 0, j = 0; while (i < n0 && j < n1) { if (t0[i].c === t1[j].c) { const key = v + ' ｜ ' + t0[i].c; const g = agg[key] || (agg[key] = [0, 0]); g[1]++; if (t0[i].v === t1[j].v) g[0]++; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) { unm++; i++; } else j++; } unm += n0 - i; }
+    const r0 = [], r1 = [];
+    let i = 0, j = 0; while (i < n0 && j < n1) { if (t0[i].c === t1[j].c) { const key = v + ' ｜ ' + t0[i].c; const g = agg[key] || (agg[key] = [0, 0]); g[1]++; if (t0[i].v === t1[j].v) g[0]++; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) { r0.push(t0[i]); i++; } else { r1.push(t1[j]); j++; } }
+    while (i < n0) r0.push(t0[i++]); while (j < n1) r1.push(t1[j++]);
+    // 残りは、すぐ前の言葉（数字を除いた12文字）が同じものどうしを順に対応させる。それでも残るものは数える
+    const lab = x => x.c.split('〔%〕')[0].replace(/[N%.,\s]/g, '').slice(-12), used = new Set();
+    for (const x of r0) { const y = r1.findIndex((z, q) => !used.has(q) && lab(z) === lab(x)); if (y < 0) { unm++; continue; } used.add(y);
+      const key = v + ' ｜ [前の言葉] ' + lab(x); const g = agg[key] || (agg[key] = [0, 0]); g[1]++; if (x.v === r1[y].v) g[0]++; } }
   fs.writeFileSync(outFile, JSON.stringify({ pages, mism, unm, errs, agg }));
   console.log('ページ', pages, '数の食い違い', mism);
   process.exit(0);
