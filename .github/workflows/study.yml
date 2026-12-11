@@ -53,7 +53,7 @@ jobs:
           print('報告の版',len(out))
           PY
             python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json; echo "SEALED_BEGIN"; base64 -w 3000 sealed/rows.sealed.json; echo "SEALED_END"; exit 0; fi
-          if [ -f study/calaudit.txt ]; then node scraper/calaudit.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/ashi.txt ]; then node scraper/study_ashi.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/smoke.txt ]; then node scraper/smoke.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/disp.txt ]; then node scraper/study_disp.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/full.txt ]; then node scraper/study_full.js data /tmp/plain /tmp/out/rows.json $D; else node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D; fi
+          if [ -f study/today.txt ]; then node scraper/study_today.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/calaudit.txt ]; then node scraper/calaudit.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/ashi.txt ]; then node scraper/study_ashi.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/smoke.txt ]; then node scraper/smoke.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/disp.txt ]; then node scraper/study_disp.js data /tmp/plain /tmp/out/rows.json $D; elif [ -f study/full.txt ]; then node scraper/study_full.js data /tmp/plain /tmp/out/rows.json $D; else node scraper/study_psum.js data /tmp/plain /tmp/out/rows.json $D; fi
           python scraper/crypt.py seal study/pub.txt /tmp/out/rows.json sealed/rows.sealed.json
           if [ -f study/ike_dates.txt ]; then
             node scraper/study_ike.js data /tmp/plain /tmp/out/ike.json $(cat study/ike_dates.txt)
