@@ -5,8 +5,12 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
 import precheck
 ok = 0; ng = 0
-def case(name, draft, ev, expect_pass, must=None):
+SC = dict(known=['分かった'], unknown=['分からない'])
+TAIL = '\n分かっていること：分かった\n分からないこと：分からない'
+def case(name, draft, ev, expect_pass, must=None, raw=False):
     global ok, ng
+    if not raw and 'scope' not in ev and ev.get('kind') != 'ack':
+        ev = dict(ev, scope=SC); draft = draft + TAIL
     f, _ = precheck.check(draft, ev)
     res = not f
     good = (res == expect_pass) and (must is None or any(must in x for x in f))
@@ -38,6 +42,15 @@ case('当日に遡って変更（殿の指示あり）', 'x', dict(claims=[], ch
 case('承認の無い変更', 'x', dict(claims=[], changes=[dict(what='x', changed_at='2026-12-11', applies_from='20261212')]), False, '承認')
 case('言ってはいけない言葉', '必ず当たるレースです', dict(claims=[]), False, '必ず当たる')
 case('分類の無い主張', 'x', dict(claims=[dict(text='y')]), False, '分類')
+
+# 開示（12/11 殿「どこまでわかっていて、どこからわからないかを明確に開示する」）
+case('開示なし（数字あり）', '回収率は126%でした。', dict(claims=V(['126%'], '126', '126')), False, 'scope', raw=True)
+case('分からないことが無い', '回収率は126%でした。\n分かっていること：A', dict(claims=V(['126%'], '126', '126'), scope=dict(known=['A'])), False, '分からないこと', raw=True)
+case('見出しが無い', '回収率は126%でした。A。B。', dict(claims=V(['126%'], '126', '126'), scope=dict(known=['A'], unknown=['B'])), False, '見出し', raw=True)
+case('中身が載っていない', '回収率は126%でした。\n分かっていること：A\n分からないこと：なし', dict(claims=V(['126%'], '126', '126'), scope=dict(known=['A'], unknown=['この先も勝つか'])), False, 'そのまま', raw=True)
+case('きちんと開示', '回収率は126%でした。\n分かっていること：A\n分からないこと：この先も勝つか', dict(claims=V(['126%'], '126', '126'), scope=dict(known=['A'], unknown=['この先も勝つか'])), True, raw=True)
+case('了解だけの返事', '了解しました。', dict(kind='ack'), True, raw=True)
+case('了解扱いで数字を出す', '了解。126%です。', dict(kind='ack'), False, 'ack', raw=True)
 
 # stop_gate.py：PASS した下書きと最後の返事が一致しないと止める
 with tempfile.TemporaryDirectory() as td:

@@ -121,7 +121,33 @@ def check(draft, ev):
     for w in BANNED:
         if w in draft:
             fails.append(f'「{w}」は使えない')
-    # 9. 機械で確かめられないこと
+    # 9. どこまで分かっていて、どこから分からないかの開示（12/11 殿）
+    #    結論・数字・成績を含む返事は、根拠.json の scope に known（分かっていること）と unknown（分からないこと）を書き、
+    #    下書きにも見出し（分かっていること／分からないこと 等）と、その中身をそのまま載せる。
+    #    分からないことが本当に無いときは unknown_none_reason に理由を書く。結論の無い返事（了解など）は kind:"ack"。
+    has_content = bool(claims or ev.get('perf') or ev.get('changes') or ev.get('thresholds') or NUM_RE.search(draft))
+    if ev.get('kind') == 'ack' and has_content:
+        fails.append('kind:"ack"（結論なし）なのに、数字・主張・成績・変更が入っている')
+    if has_content and ev.get('kind') != 'ack':
+        sc = ev.get('scope') or {}
+        known, unknown = sc.get('known') or [], sc.get('unknown') or []
+        if not known:
+            fails.append('分かっていること（scope.known）が無い')
+        if not unknown and not sc.get('unknown_none_reason'):
+            fails.append('分からないこと（scope.unknown）が無い。本当に無いなら unknown_none_reason に理由を書く')
+        K_MARK = ['分かっていること', '確かめたこと', '確かめ済み']
+        U_MARK = ['分からないこと', '確かめていないこと', '未確認のこと', 'まだ分からない']
+        if known and not any(m in draft for m in K_MARK):
+            fails.append('下書きに「分かっていること」の見出しが無い（' + '・'.join(K_MARK) + ' のどれか）')
+        if (unknown or sc.get('unknown_none_reason')) and not any(m in draft for m in U_MARK):
+            fails.append('下書きに「分からないこと」の見出しが無い（' + '・'.join(U_MARK) + ' のどれか）')
+        nd = norm_text(draft)
+        for x in known + unknown:
+            if norm_text(x) not in nd:
+                fails.append(f'scope の「{x[:30]}」が下書きにそのまま載っていない')
+        if sc.get('unknown_none_reason') and norm_text(sc['unknown_none_reason']) not in nd:
+            fails.append('unknown_none_reason が下書きに載っていない')
+    # 10. 機械で確かめられないこと
     warns.append('機械では確かめられない：推論の正しさ・聞かれたことに答えているか・根拠.json が実際の計算と合っているか（根拠.json は自分で書くため）')
     return fails, warns
 
