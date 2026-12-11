@@ -77,7 +77,7 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
 // 出力は前後の文字（数字は#に置き換え）と件数だけ。予想の数字そのものは出さない（さらに封をする）
 const strip = h => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 function toks(h) { const t = strip(h), out = []; const re = /(\d+(?:\.\d+)?)%/g; let m;
-  while ((m = re.exec(t))) { const pre = t.slice(Math.max(0, m.index - 28), m.index).replace(/\d/g, '#'); const post = t.slice(m.index + m[0].length, m.index + m[0].length + 10).replace(/\d/g, '#'); out.push({ v: m[1], c: pre + '〔%〕' + post }); }
+  while ((m = re.exec(t))) { const pre = t.slice(Math.max(0, m.index - 28), m.index).replace(/\d+(?:[.,]\d+)*/g, 'N'); const post = t.slice(m.index + m[0].length, m.index + m[0].length + 10).replace(/\d+(?:[.,]\d+)*/g, 'N'); out.push({ v: m[1], c: pre + '〔%〕' + post }); }
   return out; }
 async function pass(dates, mut) {
   vm.runInContext(mut ? 'CAL3.a=0.35;CAL3.b=[0,1.0,0.6,0.3,0,-0.3];CAL3.g=[0,0.5,0.25,0,-0.25,-0.5];' : 'CAL3.a=0.7216;CAL3.b=[0,-0.4727,-0.6576,-0.8081,-0.9434,-1.0784];CAL3.g=[0,-0.1032,-0.1728,-0.269,-0.3921,-0.4944];', ctx);
