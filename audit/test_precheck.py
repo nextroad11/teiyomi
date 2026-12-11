@@ -37,8 +37,10 @@ case('確かめた期間なし', 'x', dict(claims=[], perf=[dict(text='A', n=100
 case('根拠の無い線', 'x', dict(claims=[], thresholds=[dict(what='15倍未満', basis='none')]), False, '線')
 case('損益分岐の線', 'x', dict(claims=[], thresholds=[dict(what='合成5倍以上', basis='breakeven')]), True)
 # 結果が出たあとの書き換え
-case('当日に遡って変更（殿の指示なし）', 'x', dict(claims=[], changes=[dict(what='B1上限外し', changed_at='2026-12-11T14:10', applies_from='20261211', approved_by='殿「外せ」')]), False, '書き換え')
+case('当日に遡って変更（殿の指示なし）', 'x', dict(claims=[], changes=[dict(what='B1上限外し', changed_at='2026-12-11T14:10', applies_from='20261211', approved_by='殿「外せ」')]), False, '当日')
 case('当日に遡って変更（殿の指示あり）', 'x', dict(claims=[], changes=[dict(what='B1上限外し', changed_at='2026-12-11T14:10', applies_from='20261211', approved_by='殿「外せ」', tono='殿「今日の記録も変えろ」')]), True)
+case('当日・最初の締切より前に変更', 'x', dict(claims=[], changes=[dict(what='4点', changed_at='2026-12-12T00:05', applies_from='20261212', first_race_at='2026-12-12T08:30', approved_by='殿')]), True)
+case('当日・締切のあとに変更', 'x', dict(claims=[], changes=[dict(what='4点', changed_at='2026-12-12T14:10', applies_from='20261212', first_race_at='2026-12-12T08:30', approved_by='殿')]), False, '当日')
 case('承認の無い変更', 'x', dict(claims=[], changes=[dict(what='x', changed_at='2026-12-11', applies_from='20261212')]), False, '承認')
 case('言ってはいけない言葉', '必ず当たるレースです', dict(claims=[]), False, '必ず当たる')
 case('分類の無い主張', 'x', dict(claims=[dict(text='y')]), False, '分類')
