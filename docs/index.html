@@ -2110,7 +2110,7 @@ function oddsHtml(r,a){
   const res=resultOf(r),hon=new Set(a.honsen.map(c=>c.k)),M={};a.combos.forEach(c=>M[c.k]=c);
   const pop=a.combos.slice().sort((x,y)=>x.odds-y.odds).map(c=>c.k);
   const blk=f=>{const ks=TRI_KEYS.filter(k=>k[0]===String(f));
-    return `<div class="ob"><div class="ob-h">${bn(f)}<span>1着</span></div>${ks.map(k=>{const c=M[k],cl=c.ratio>=1.3?'ai-hi':c.ratio<=0.7?'ai-lo':'';
+    return `<div class="ob"><div class="ob-h">${bn(f)}<span>1着</span></div>${ks.map(k=>{const c=M[k],rt=a.cal&&c.pMk?pcOf(a,k)/c.pMk:c.ratio,cl=rt>=1.3?'ai-hi':rt<=0.7?'ai-lo':''; // 12/11：色分けも補正後の確率で
       return `<div class="oc ${cl}${hon.has(k)?' hon':''}${res&&res.order===k?' hit':''}"><span class="ok">${k.slice(2)}</span><span class="ov">${c.odds>=1000?Math.round(c.odds):c.odds.toFixed(1)}</span><small>${pop.indexOf(k)+1}</small></div>`;}).join('')}</div>`;};
   return `<div class="panel odds" id="s-odds"><h3>3連単オッズ <small>${a.real.final?'締切時点':(a.real.at||'').slice(11,16)+'時点'}</small></h3>
     <p class="sub">数字はオッズ、小さい数字は人気順。<span class="lg-hi">緑</span>はAIの確率が人気より1.3倍以上高い（AIは買い）、<span class="lg-lo">灰色</span>は0.7倍以下（AIは過剰人気と見る）。枠線はAIの本線。</p>
@@ -2477,7 +2477,7 @@ function planHtml(a,res){
       <optgroup label="1点の基本">${[100,500,1000,2000,3000,5000].map(v=>`<option value="${v}"${v===unit?' selected':''}>1点 ${yen(v)}〜</option>`).join('')}</optgroup></select></div>
     <div class="forms">${fh}</div>
     <table><thead><tr><th>買い目</th><th>確率</th><th>金額</th><th>当たれば<small>（推定）</small></th></tr></thead><tbody>
-    ${P.rows.map(x=>`<tr class="${x.mul>1?'big':''}${res&&res.order===x.k?' hit':''}"><td>${comboHtml(x.k)}</td><td>${pct(a&&a.cal?pcOf(a,x.k):x.pAi)}</td><td>${yen(x.stake)}</td><td class="${x.gami?'warn':''}">${yen(x.back)}${x.gami?' 損':''}</td></tr>`).join('')}
+    ${(a.cal?P.rows.slice().sort((x,y)=>pcOf(a,y.k)-pcOf(a,x.k)):P.rows).map(x=>`<tr class="${x.mul>1?'big':''}${res&&res.order===x.k?' hit':''}"><td>${comboHtml(x.k)}</td><td>${pct(a&&a.cal?pcOf(a,x.k):x.pAi)}</td><td>${yen(x.stake)}</td><td class="${x.gami?'warn':''}">${yen(x.back)}${x.gami?' 損':''}</td></tr>`).join('')}
     </tbody></table>
     <p class="foot">合計 ${yen(P.total)}・${P.rows.length}点・的中確率 ${pct(pSum(a,P.rows.map(x=>x.k),P.hitP))}・期待回収 ${((a.cal?P.rows.reduce((t,x)=>t+pcOf(a,x.k)*x.back,0):P.evBack)/P.total*100).toFixed(0)}%${P.rows.some(x=>x.gami)?'・「損」は当たっても合計を下回る買い目':''}</p></div>`;
 }
