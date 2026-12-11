@@ -9,6 +9,8 @@
    - perf：成績から結論を言うとき n・select（選んだ期間）・test（確かめた期間）・chance（偶然でも起きる確率。50件未満は必須）・conclusion
    - changes：決まりの変更 what・changed_at・applies_from・approved_by（殿の言葉）・tono（当日に遡るときの殿の指示）
    - thresholds：線を引くとき what・basis（prereg・breakeven・tono・validated）
+   - scope：known（分かっていること）・unknown（分からないこと）。下書きに「分かっていること」「分からないこと」の見出しと、その中身をそのまま載せる。分からないことが本当に無いときは unknown_none_reason（12/11 殿「どこまでわかっていて、どこからわからないかを明確に開示する」）
+   - 結論の無い返事（了解など）は kind:"ack"（数字・主張を入れると FAIL）
 3. `python3 /home/claude/teiyomi/audit/precheck.py 下書き 根拠.json` → PASS になるまで直す。
 4. PASS した下書きの文を、そのまま返事にする。
 
