@@ -1828,7 +1828,10 @@ function renderTobu(kind='ana'){
 //   特別戦：1号艇1着の目でAIの確率が高い3点・負ける確率25%以下・3点の合成3.0倍以上・1点4,000円
 //     → 109R・的中34・131%（前半107%・後半150%、最大を除くと118%）。今までの形は97R・120%で合格276通り中15位
 const NIGE_SEL_FROM='20261201', NIGE_SEL={lose:0.35,minSyn:2.0,maxSyn:3.0,unit:1300,mk:false,n:9}, NIGE_SEL_TK={lose:0.25,minSyn:3.0,unit:4000,mk:false,n:3};
-function nigeConf(r){return raceKind(r)==='tk'?NIGE_SEL_TK:NIGE_SEL;}
+// 12/12 殿「この基準に変えよう」：特別戦は12/12から上位4点（負ける確率25%以下・合成3倍以上はそのまま、計12,000円＝1点3,000円）。
+//   根拠：負ける確率25%固定で点数×合成の56通りを事前に決めた決まりで試し、前後を入れ替えた2回の確かめ方を両方通った2つのうちの1つ（51R・147%、最長連敗6R）。12/11までは上位3点のまま
+const NIGE_SEL_TK2_FROM='20261212', NIGE_SEL_TK2={lose:0.25,minSyn:3.0,unit:3000,mk:false,n:4};
+function nigeConf(r){if(raceKind(r)!=='tk')return NIGE_SEL;return String(r.id||'').slice(0,8)>=NIGE_SEL_TK2_FROM?NIGE_SEL_TK2:NIGE_SEL_TK;}
 function nigeForm(a,r){const C=nigeConf(r);
   if(C.n!==6){const c1=a.combos.filter(c=>c.k[0]==='1').sort((x,y)=>y.pAi-x.pAi).slice(0,C.n);if(c1.length<C.n)return null;
     return {keys:c1.map(c=>c.k),label:`1号艇1着・AIの上位${C.n}点`,p:c1.reduce((t,c)=>t+c.pAi,0),n:C.n,u:C.unit};}
@@ -1894,7 +1897,7 @@ function nigeSelHtml(){ // 逃げレースページの上に出す「選定レ�
     <p class="sub">決まり（12/11〜。12/1の画面から同じ形で表示）：SG・G1・G2を除く予選・一般戦で、AIの負ける確率35%以下、展示が出てから、1号艇1着の目でAIの確率が高い9点の合成オッズ2倍以上3倍未満。1点1,300円（計11,700円）。11/12〜12/10の2,335Rで12,316通りを試して一番良かった形（79R・165%）。</p>
     ${sum(selY)}</div>${list(selY)}
     <div class="panel"><h3>選定レース（特別戦、${selT.length}R）</h3>
-    <p class="sub">決まり（12/11〜。12/1の画面から同じ形で表示）：SG・G1・G2を除く特選・特賞・選抜などの特別戦で、AIの負ける確率25%以下、1号艇1着の目でAIの確率が高い3点の合成オッズ3倍以上（まくりアラートは見ない。準優・優勝戦は選ばない）。1点4,000円（計12,000円）。855Rで12,316通りを試して一番良かった形（109R・131%）。</p>
+    <p class="sub">決まり（12/11〜。12/1の画面から同じ形で表示）：SG・G1・G2を除く特選・特賞・選抜などの特別戦で、AIの負ける確率25%以下、1号艇1着の目でAIの確率が高い${dateSel>=NIGE_SEL_TK2_FROM?'4点':'3点'}の合成オッズ3倍以上（まくりアラートは見ない。準優・優勝戦は選ばない）。${dateSel>=NIGE_SEL_TK2_FROM?'1点3,000円（計12,000円）。12/12から上位4点（負ける確率25%固定で点数×合成の56通りを試し、前後を入れ替えた2回の確かめ方を両方通った形。11/12〜12/10で51R・147%）':'1点4,000円（計12,000円）。855Rで12,316通りを試して一番良かった形（109R・131%）'}。</p>
     ${sum(selT)}</div>${list(selT)}`;}
 // 12/8 殿：「逃げレース」ページ。AIのイン逃げ見込み（1号艇1着の確率の合計）60%以上のレースを締切順に並べ、転がし②と同じ9点（1-◯◯◯-◯◯◯◯）と、
 // 12,000円をどの目が当たっても同じくらい戻るように配分したときの払戻を出す。押すと「イン逃げ」ページへ。
@@ -2685,7 +2688,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='215';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='216';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
