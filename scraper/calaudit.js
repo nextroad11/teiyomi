@@ -86,7 +86,8 @@ async function pass(dates, mut) {
     const f = path.join(dataDir, d + '.json'); if (!fs.existsSync(f)) continue;
     ctx.__races = readJSON(f).races || []; ctx.__d = d;
     await vm.runInContext('(async()=>{dateSel=__d;races=__races;ODDS={date:null,races:{}};await loadOdds(true);cache.clear();for(const o of [KIN_CACHE,IKE_ANA_CACHE,AIANA_CACHE])for(const k in o)delete o[k];ANA_PICK={date:null};})()', ctx);
-    const views = ['renderTobu("ana")', 'renderTobu("toku")', 'renderNigeList()', 'renderYoso()', 'renderPerson("ike")', 'renderPerson("kin")', 'renderMan()', 'renderRec()', 'renderTk()', 'renderOdds()', 'renderTable()', 'renderCalc()', 'renderSelf(false)', 'renderSelf(true)'];
+    const views = ['renderYoso()', 'renderPerson("ike")', 'renderPerson("kin")', 'renderOdds()', 'renderTable()', 'renderCalc()', 'renderSelf(false)', 'renderSelf(true)'];
+    for (const v of ['renderTobu("ana")', 'renderTobu("toku")', 'renderNigeList()', 'renderMan()', 'renderRec()', 'renderTk()']) { CAP.length = 0; try { vm.runInContext(v, ctx); } catch (e) {} R[d + '|day|' + v] = CAP.join('\n'); }
     const ids = vm.runInContext('races.filter(r=>!r.cancel).map(r=>r.id)', ctx).filter((_, i) => i % 3 === 0);
     for (const id of ids) {
       ctx.__id = id;
@@ -102,14 +103,16 @@ async function pass(dates, mut) {
 (async () => {
   for (let i = 0; i < 80; i++) { if (vm.runInContext('typeof MODEL!=="undefined"&&typeof STATS!=="undefined"&&STATS!==null', ctx)) break; await new Promise(r => setTimeout(r, 100)); }
   const A0 = await pass(dates, false), A1 = await pass(dates, true);
-  const agg = {}, errs = {}; let pages = 0, mism = 0;
+  const agg = {}, errs = {}; let pages = 0, mism = 0, unm = 0;
   for (const k in A0) { pages++;
     const v = k.split('|')[2]; if (A0[k].startsWith('ERR')) { errs[v + ' ' + A0[k].slice(0, 90)] = (errs[v + ' ' + A0[k].slice(0, 90)] || 0) + 1; }
     const t0 = toks(A0[k]), t1 = toks(A1[k] || '');
     if (t0.length !== t1.length) { mism++; }
-    const n = Math.min(t0.length, t1.length);
-    for (let i = 0; i < n; i++) { if (t0[i].c !== t1[i].c) continue; const key = v + ' ｜ ' + t0[i].c; const g = agg[key] || (agg[key] = [0, 0]); g[1]++; if (t0[i].v === t1[i].v) g[0]++; } }
-  fs.writeFileSync(outFile, JSON.stringify({ pages, mism, errs, agg }));
+    // 前後の文字が同じ「％」どうしを順番を保って対応させる（数が違うページも取りこぼさない）
+    const n0 = t0.length, n1 = t1.length, L = Array.from({ length: n0 + 1 }, () => new Int32Array(n1 + 1));
+    for (let i = n0 - 1; i >= 0; i--) for (let j = n1 - 1; j >= 0; j--) L[i][j] = t0[i].c === t1[j].c ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0; while (i < n0 && j < n1) { if (t0[i].c === t1[j].c) { const key = v + ' ｜ ' + t0[i].c; const g = agg[key] || (agg[key] = [0, 0]); g[1]++; if (t0[i].v === t1[j].v) g[0]++; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) { unm++; i++; } else j++; } unm += n0 - i; }
+  fs.writeFileSync(outFile, JSON.stringify({ pages, mism, unm, errs, agg }));
   console.log('ページ', pages, '数の食い違い', mism);
   process.exit(0);
 })();

@@ -1789,7 +1789,7 @@ function renderTobu(kind='ana'){
       ${done.length?`<p class="sub">今日の結果：${done.length}レース中 50倍以上${m50}レース（${pc(m50/done.length)}）・万舟${man}レース（${pc(man/done.length)}）。</p>`:''}
       ${rise.length?`<p class="rise-note"><b>⬆ 展示で浮上 ${rise.length}レース</b>：${rise.map(x=>`${esc(x.r.venue||VENUES[x.r.jcd])} ${x.r.rno}R（${esc(x.r.cancel||x.r.deadline||'')}）`).join('・')}<br><span class="sub">前日は条件に届かず、展示後のAIで「1着を逃す確率45%以上」になったレースです。下の一覧に締切順でまざっています（太い枠）。</span></p>`:''}
       <details><summary class="sub">選び方と実績（11/5〜29の一般戦・G3の特別戦942R）</summary>
-        <p class="hint">12/6から、1号艇はA1級だけにしました（殿。11/12〜12/4で合成5倍以上の特別戦は、1号艇A1が48R・132%、A2が20R・的中1・24%）。<br>12/4から、1着を逃す確率45%以上・ほかにA級3艇以上に変えました（殿。11/5〜12/1で1日7Rほど・インが負けた42%・100倍以上19%）。<br>12/3夜から、レース名ではなく番組の中身（1号艇A級・ほかにA級3艇以上）で選ぶようにしました（殿）。<br>12/3から、選ぶ条件を「1着を逃す確率40%以上」に広げました（殿。1日18Rほど）。通知は1号艇がA級のレースだけ送ります。<br>11/30から、選ぶ条件を「1着を逃す確率（負け方の予想・実際の率に合わせて直した数字）60%以上」に変えました（前日か展示後のどちらかで60%以上）。11/5〜29の特別戦で、60%以上は106R（1日4Rほど・1〜7R）：実際にインが負けた67%・50倍以上36%・100倍以上18%。30%以上なら1日27Rほどで42%・31%・18%、50%以上なら1日10Rほどで52%・34%・17%。1着を逃す確率が高いほどインはよく負けますが、100倍以上が出る率は条件によらず16〜18%ほどです。それまでの条件（1号艇が飛ぶ10%以上かつ万舟期待10%以上）はインが負けた41%・100倍以上17%。<br>「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字）。11/5〜29の60%以上106Rのうち31Rが該当し、2千円未満の決着19%（全体30%）・50倍以上52%（36%）・100倍以上29%（18%）。件数が少ない（1日1Rほど）ので数字は大きく振れます。</p></details>
+        <p class="hint">12/6から、1号艇はA1級だけにしました（殿。11/12〜12/4で合成5倍以上の特別戦は、1号艇A1が48R・132%、A2が20R・的中1・24%）。<br>12/4から、1着を逃す確率45%以上・ほかにA級3艇以上に変えました（殿。11/5〜12/1で1日7Rほど・インが負けた42%・100倍以上19%）。<br>12/3夜から、レース名ではなく番組の中身（1号艇A級・ほかにA級3艇以上）で選ぶようにしました（殿）。<br>12/3から、選ぶ条件を「1着を逃す確率40%以上」に広げました（殿。1日18Rほど）。通知は1号艇がA級のレースだけ送ります。<br>11/30から、選ぶ条件を「1着を逃す確率（負け方の予想・実際の率に合わせて直した数字）60%以上」に変えました（前日か展示後のどちらかで60%以上）。11/5〜29の特別戦で、60%以上は106R（1日4Rほど・1〜7R）：実際にインが負けた67%・50倍以上36%・100倍以上18%。30%以上なら1日27Rほどで42%・31%・18%、50%以上なら1日10Rほどで52%・34%・17%。1着を逃す確率が高いほどインはよく負けますが、100倍以上が出る率は条件によらず16〜18%ほどです。それまでの条件（1号艇が飛ぶ10%以上かつ万舟期待10%以上）はインが負けた41%・100倍以上17%。<br>（12/11から万舟期待と一緒に画面から外しています）「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字）。11/5〜29の60%以上106Rのうち31Rが該当し、2千円未満の決着19%（全体30%）・50倍以上52%（36%）・100倍以上29%（18%）。件数が少ない（1日1Rほど）ので数字は大きく振れます。</p></details>
       ${AF?'':`<div class="seg" role="group" aria-label="並べ方"><button data-s="t" aria-pressed="${tokuSort==='t'}">締切順</button><button data-s="p" aria-pressed="${tokuSort==='p'}">穴度の高い順</button></div>`}</div>
     ${AF&&!pick.length&&!rise.length&&pickAll.length?'<div class="panel"><p class="sub">この日の特別戦に、1号艇がA級のレースはありません。</p></div>':''}${(AF&&!pick.length&&!rise.length&&pickAll.length)?'':(pick.length||rise.length)?[...pick,...rise].sort(sorter).map(card).join(''):(races.every(r=>!(r.name||'').trim())?'<div class="panel"><p class="sub">レース名（特選・選抜・準優勝戦など）は、当日の朝7時ごろに開催一覧が入ってから分かります。前の晩には出ていないので、朝になったらここに出ます（選び方は前日の出走表の段階のAIのままです）。</p></div>':'<div class="panel"><p class="sub">この日は条件に合うレースがありません（一般開催の特別戦がない日もあります）。</p></div>')}
   </div>`:`<div style="display:grid;gap:12px">
@@ -1800,7 +1800,7 @@ function renderTobu(kind='ana'){
         return `<p class="sub"><b>穴予想（AI）</b>：${dateSel>=ANA_REC_ONLY_FROM?'12/11から記録だけにしました（買いの推奨・印・通知はなし）。前の期間で選んだ買い方が後の期間でも勝つかを区切りを入れ替えて2回確かめ、2回とも通る形がなかったためです。12/10に決めた条件（イン飛び6点、1号艇A2は合成7倍以上で配分、B1は10倍以上15倍未満で1点2,000円）に当てはまったかどうかと、その成績だけを記録します。':dateSel>=ANA_V2_FROM?'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に6点。展示が終わってオッズが出たら判定し、条件に合うレースに「🎯 穴予想の買いレース」の印をつけます。1号艇A2：6点の合成7倍以上なら12,000円を配分。1号艇B1：合成10倍以上15倍未満なら1点2,000円の均等。1号艇B2・A1は買いません（本番は12/11〜。12/1〜12/10はあとから当てはめた表示）。':dateSel>='20261205'?(dateSel>=KIN2_ALLOC_FROM?'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点。1レース12,000円を、どの目が当たっても同じくらい戻るように配分します（12/7〜）。':'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点・1点1,000円。')+'12点の合成オッズが5倍以上（当たれば購入額の5倍以上が戻る）のレースだけ買います（12/5〜、殿「釣り合ったリターンが取れないと買う意味がない」）。':'締切前100倍以上の目だけの3連単フォーメーションで、穴レースを全部買います（AIが自分で決めて、1週間ごとに見直し）。'}${n?`今日 ${n}レース買って的中${h}・購入${st.toLocaleString()}円・払戻${Math.round(ret).toLocaleString()}円（回収率${Math.round(ret/st*100)}%）。`:''}</p>
         <details><summary class="sub">穴予想（AI）の決まりの記録</summary><ul class="hint">${AIANA.log.map(l=>`<li>${l.d}：${esc(l.t)}</li>`).join('')}</ul></details>`;})()}
       <details><summary class="sub">選び方と実績（11/5〜29の3,677R）</summary>
-        <p class="hint">12/6から、SG・G1・G2の開催と、特別戦に選ばれたレースは穴レースから外します（殿。特別戦と二重に数えないため。外した分は下の順位から補いません）。<br>11/30から、前日のAIの「1号艇が飛ぶ確率」のその日の上位20%で選びます（それまでは「万舟期待」と「1号艇が飛ぶ確率」の順位の合計）。11/5〜29で、新しい選び方の上位20%は 100倍以上21.6%（全体16.5%・前の選び方19.3%）・50倍以上39%（全体29%・前37%）・インが負けた69%（全体45%・前58%）。万舟期待だけで選んでも100倍以上は19.6%と変わりませんでした。「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字・特別戦と同じ基準）。11/5〜29の穴レース733Rのうち96R（1日4Rほど）が該当し、2千円未満の決着18%（穴レース全体28%）・50倍以上54%（39%）・100倍以上30%（22%）。展示後の評価で選び直しても万舟の当たりは良くならなかったので、選んだレースは展示で外さず、変化を書き足します。★★★は上位5%、★★は上位10%。荒れやすいレースを選ぶ仕組みで、買えばもうかることを保証するものではありません（参考の形は過去の試しで回収率100%未満）。</p></details>
+        <p class="hint">12/6から、SG・G1・G2の開催と、特別戦に選ばれたレースは穴レースから外します（殿。特別戦と二重に数えないため。外した分は下の順位から補いません）。<br>11/30から、前日のAIの「1号艇が飛ぶ確率」のその日の上位20%で選びます（それまでは「万舟期待」と「1号艇が飛ぶ確率」の順位の合計）。11/5〜29で、新しい選び方の上位20%は 100倍以上21.6%（全体16.5%・前の選び方19.3%）・50倍以上39%（全体29%・前37%）・インが負けた69%（全体45%・前58%）。万舟期待だけで選んでも100倍以上は19.6%と変わりませんでした。（12/11から万舟期待と一緒に画面から外しています）「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字・特別戦と同じ基準）。11/5〜29の穴レース733Rのうち96R（1日4Rほど）が該当し、2千円未満の決着18%（穴レース全体28%）・50倍以上54%（39%）・100倍以上30%（22%）。展示後の評価で選び直しても万舟の当たりは良くならなかったので、選んだレースは展示で外さず、変化を書き足します。★★★は上位5%、★★は上位10%。荒れやすいレースを選ぶ仕組みで、買えばもうかることを保証するものではありません（参考の形は過去の試しで回収率100%未満）。</p></details>
       ${AF?'':`<div class="seg" role="group" aria-label="並べ方"><button data-s="p" aria-pressed="${tobuSort==='p'}">穴度の高い順</button><button data-s="t" aria-pressed="${tobuSort==='t'}">締切順</button></div>`}<div class="seg seg-a" role="group" aria-label="1号艇の級別"><button data-a="0" aria-pressed="${!AF}">全部</button><button data-a="1" aria-pressed="${AF}">1号艇A級だけ</button></div>${AF?`<p class="sub">1号艇がA級（A1・A2）のレース ${pick.length}/${pickAll.length}レースを締切順で表示しています（表示を絞るだけで、選び方・買い目は変わりません）。</p>`:''}</div>
     ${AF&&!pick.length&&pickAll.length?'<div class="panel"><p class="sub">この日の穴レースに、1号艇がA級のレースはありません。</p></div>':''}${pick.map(card).join('')}
     ${rise.length?`<div class="panel"><h3>展示で浮上（参考）</h3><p class="sub">前日は対象外でしたが、展示後に「1号艇が飛ぶ35%以上」かつ「万舟期待20%以上」になったレースです。11/5〜16の試しでは前日に選んだレースほどは当たっていません。</p></div>${rise.map(card).join('')}`:''}
@@ -2154,10 +2154,12 @@ function changeHtml(r,a){
   let b0;try{b0=analyze({...r,before:null});}catch(_){return '';} if(!b0)return '';
   const items=[];let big=false;
   // 1着率の動き
-  const mv=a.boats.map(b=>{const o=b0.boats.find(x=>x.waku===b.waku);return {w:b.waku,d:b.pWin-(o?o.pWin:0),from:o?o.pWin:0,to:b.pWin};}).filter(x=>Math.abs(x.d)>=0.04).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+  const W1=(A_,b)=>A_.cal?A_.cal.w[String(b.waku)]||0:b.pWin; // 12/11：補正後の1着率で
+  const mv=a.boats.map(b=>{const o=b0.boats.find(x=>x.waku===b.waku);return {w:b.waku,d:W1(a,b)-(o?W1(b0,o):0),from:o?W1(b0,o):0,to:W1(a,b)};}).filter(x=>Math.abs(x.d)>=0.04).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
   mv.forEach(x=>{if(Math.abs(x.d)>=0.12)big=true;items.push(`<li>${bn(x.w)} 1着率 ${pct(x.from)} → <b class="${x.d>0?'up':'dn'}">${pct(x.to)}</b>（${x.d>0?'+':''}${(x.d*100).toFixed(0)}pt）</li>`);});
   // 本命の入れ替わり
-  if(b0.top[0].waku!==a.top[0].waku){big=true;items.unshift(`<li><b>本命が交代</b>：${bn(b0.top[0].waku)} → ${bn(a.top[0].waku)}</li>`);}
+  const T0=b0.boats.slice().sort((x,y)=>W1(b0,y)-W1(b0,x))[0],T1=a.boats.slice().sort((x,y)=>W1(a,y)-W1(a,x))[0];
+  if(T0.waku!==T1.waku){big=true;items.unshift(`<li><b>本命が交代</b>：${bn(T0.waku)} → ${bn(T1.waku)}</li>`);}
   // 進入の変化
   const cv=a.boats.filter(b=>b.course!==b.waku);if(cv.length){big=true;items.push(`<li><b>進入が枠なりでない</b>：${cv.map(b=>`${bn(b.waku)}→${b.course}コース`).join(' ')}</li>`);}
   // 本線の入れ替わり
@@ -2165,7 +2167,7 @@ function changeHtml(r,a){
   const add=[...h1].filter(k=>!h0.has(k)),del=[...h0].filter(k=>!h1.has(k));
   if(add.length||del.length){items.push(`<li>本線 ${add.length?`追加 ${add.map(k=>`<span class="cmb">${comboHtml(k)}</span>`).join('')}`:''}${del.length?` 外れた ${del.map(k=>`<span class="cmb">${comboHtml(k)}</span>`).join('')}`:''}</li>`);}
   // 期待度・万舟期待
-  const e0=expectOf(b0.cover),e1=expectOf(a.cover);if(e0.st!==e1.st)items.push(`<li>当たる期待度 ${e0.st} → <b>${e1.st}</b></li>`);
+  const e0=expectOf(pSum(b0,b0.honsen.map(c=>c.k),b0.cover)),e1=expectOf(pSum(a,a.honsen.map(c=>c.k),a.cover));if(e0.st!==e1.st)items.push(`<li>当たる期待度 ${e0.st} → <b>${e1.st}</b></li>`);
   // 12/11 殿：万舟期待は11/20〜12/10の3,088Rで実際と合わず（3%→実際11%、12%→20%、17%→14%）レースの区別もできていないので、作り直すまで画面に出さない
   if(!items.length)return `<div class="panel change"><h3>展示で変わったこと</h3><p class="sub">展示前（出走表だけ）の予想から大きな変化はありません。</p></div>`;
   return `<div class="panel change${big?' big':''}"><h3>${big?'⚠️ 展示で大きく変わりました':'展示で変わったこと'}</h3><p class="sub">展示前（出走表だけ）の予想と、展示・進入・オリジナル展示を入れた今の予想の違い。${big?'大きく変わったレースは荒れやすく、11/5〜7では本線の的中29%（ふだんは40%）でした。':''}</p><ul>${items.join('')}</ul></div>`;
@@ -2289,7 +2291,7 @@ function inkHtml(r,a){
   const top=k.km.slice(0,5), mx=top[0]?top[0].p:1;
   const vu=['差され','まくられ','まくり差され'].map((t,i)=>k.vul[i]>=1.25?t+'やすい':k.vul[i]<=0.8?t+'にくい':'').filter(Boolean);
   return `<div class="panel ink"><h3>負け方の予想</h3>
-    <p class="ink-lose">1コースの ${bn(k.b1.waku)} ${esc(k.b1.name||'')} が<b>1着を逃す確率 ${pc(k.lose)}</b><span class="sub">（AIの1着率だけなら ${pc(k.loseAI)}）</span></p>
+    <p class="ink-lose">1コースの ${bn(k.b1.waku)} ${esc(k.b1.name||'')} が<b>1着を逃す確率 ${pc(k.lose)}</b><span class="sub">（AIの1着率だけなら ${pc(a.cal?a.cal.lose:k.loseAI)}）</span></p>
     ${vu.length?`<p class="sub">この選手は1コースで${vu.join('・')}（通算${k.n1}回の1コースから）。</p>`:''}
     ${inkPickHtml(top)}
     <ul class="ink-list">${top.map(x=>`<li><span>${bn(x.waku)} ${x.course}コース<b>${x.km}</b></span><span class="bar"><i style="width:${Math.round(x.p/mx*100)}%"></i></span><b>${pc(x.p)}</b></li>`).join('')}
@@ -2477,7 +2479,7 @@ function planHtml(a,res){
     <table><thead><tr><th>買い目</th><th>確率</th><th>金額</th><th>当たれば<small>（推定）</small></th></tr></thead><tbody>
     ${P.rows.map(x=>`<tr class="${x.mul>1?'big':''}${res&&res.order===x.k?' hit':''}"><td>${comboHtml(x.k)}</td><td>${pct(a&&a.cal?pcOf(a,x.k):x.pAi)}</td><td>${yen(x.stake)}</td><td class="${x.gami?'warn':''}">${yen(x.back)}${x.gami?' 損':''}</td></tr>`).join('')}
     </tbody></table>
-    <p class="foot">合計 ${yen(P.total)}・${P.rows.length}点・的中確率 ${pct(P.hitP)}・期待回収 ${(P.evBack/P.total*100).toFixed(0)}%${P.rows.some(x=>x.gami)?'・「損」は当たっても合計を下回る買い目':''}</p></div>`;
+    <p class="foot">合計 ${yen(P.total)}・${P.rows.length}点・的中確率 ${pct(pSum(a,P.rows.map(x=>x.k),P.hitP))}・期待回収 ${((a.cal?P.rows.reduce((t,x)=>t+pcOf(a,x.k)*x.back,0):P.evBack)/P.total*100).toFixed(0)}%${P.rows.some(x=>x.gami)?'・「損」は当たっても合計を下回る買い目':''}</p></div>`;
 }
 function renderYoso(){
   const el=$('#v-yoso'), r=cur();
