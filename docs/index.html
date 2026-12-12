@@ -2083,7 +2083,7 @@ function resultBanner(r,a,res){
   return `<div class="rbanner${hit?' hit':''}"><div class="rb-main"><span class="rb-lbl">${hit?(hon?'🎯 本線的中':'🎯 穴的中'):'結果'}</span>
     <span class="rb-order">${comboHtml(res.order)}</span><b class="rb-pay">${pay?yen(pay):''}</b></div>
     <p class="rb-sub">${hit&&row?`買い方どおり${yen(row.stake)}なら払戻 <b>${yen(Math.round(pay*row.stake/100))}</b>（合計${yen(P.total)}）`:hit?'':'AIの本線・穴は外れ'}${pay>=10000?'・万舟':''}</p></div>`;}
-function summaryHtml(r,a,res){
+function summaryHtml(r,a,res,opt){ // opt.lose：1号艇が負ける確率も出す（12/12 殿：イン逃げ・イン飛びのページ）
   const bf=r.before||{},CW=b=>a.cal?a.cal.w[String(b.waku)]||0:b.pWin,ord=a.boats.slice().sort((x,y)=>CW(y)-CW(x)),MK=['◎','○','▲','△'];
   const mark=w=>{const i=ord.findIndex(b=>b.waku===w);return i<4?MK[i]:'';};
   const exs=a.boats.filter(b=>b.exTime!=null).map(b=>b.exTime).sort((x,y)=>x-y);
@@ -2100,6 +2100,7 @@ function summaryHtml(r,a,res){
     <div class="sc-kpi">
       <div class="k ex-${e.cls}"><span>本線の期待度</span><b>${e.st}</b><small>的中確率 ${pct(cov)}</small></div>
       <div class="k tobu-${t.cls}"><span>1号艇が飛ぶ</span><b>${pct(O1.tobu)}</b><small>1着 ${pct(O1.win)}・3着内 ${pct(O1.in3)}</small></div>
+      ${opt&&opt.lose?(L=>`<div class="k"><span>1着を逃す確率</span><b>${pct(a.cal?a.cal.lose:L)}</b><small>${a.cal?`決まりに使う補正前 ${pct(L)}`:'1号艇'}</small></div>`)(1-a.combos.reduce((t_,c)=>t_+(c.k[0]==='1'?c.pAi:0),0)):''}
     </div>
     <div class="sc-tags">${tags.map(([c,x])=>`<span class="pill ${c}">${esc(x)}</span>`).join('')}</div>
     <div class="sc-boats">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>{const er=b.exTime!=null?exs.indexOf(b.exTime)+1:0;
@@ -2666,7 +2667,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
   const rowC=(c,ana)=>`<li class="combo${res&&res.order===c.k?' hit':''}"><span class="nums">${comboHtml(c.k)}</span><span class="bar"><span style="width:${Math.min(100,(a.cal?pcOf(a,c.k)/Math.max(...Object.values(a.cal.pc)):c.pAi/a.combos[0].pAi)*100)}%"></span></span><span class="val">${pct(a.cal?pcOf(a,c.k):c.pAi)}</span></li>`;
   const anaEV=a.ana.length?avg(a.ana.map(c=>c.ev)):0;
   el.innerHTML=`<div style="display:grid;gap:18px">
-    ${summaryHtml(r,a,res)}
+    ${summaryHtml(r,a,res,{lose:true})}
     ${windKmHtml(r.before,r.jcd,r.venue||VENUES[r.jcd])}
     ${jumpNav([['s-course','コース別'],['s-ashi','足評価'],...(nige?[['s-rec','推奨買い目']]:[]),['s-head','先頭艇別'],['s-tobi',nige?'イン逃げ':'イン飛び'],['s-ori','オリ展'],['s-tenkai','展開']])}
     <div id="s-course">${courseHtml(r,a)}</div>
@@ -2688,7 +2689,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='216';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='218';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
