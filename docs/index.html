@@ -2100,7 +2100,7 @@ function summaryHtml(r,a,res,opt){ // opt.lose：1号艇が負ける確率も出
     <div class="sc-kpi">
       <div class="k ex-${e.cls}"><span>本線の期待度</span><b>${e.st}</b><small>的中確率 ${pct(cov)}</small></div>
       <div class="k tobu-${t.cls}"><span>1号艇が飛ぶ</span><b>${pct(O1.tobu)}</b><small>1着 ${pct(O1.win)}・3着内 ${pct(O1.in3)}</small></div>
-      ${opt&&opt.lose?(L=>`<div class="k"><span>1号艇が負ける</span><b>${pct(a.cal?a.cal.lose:L)}</b><small>${a.cal?`決まりに使う補正前 ${pct(L)}`:'1着を逃す確率'}</small></div>`)(1-a.combos.reduce((t_,c)=>t_+(c.k[0]==='1'?c.pAi:0),0)):''}
+      ${opt&&opt.lose?(L=>`<div class="k"><span>1着を逃す確率</span><b>${pct(a.cal?a.cal.lose:L)}</b><small>${a.cal?`決まりに使う補正前 ${pct(L)}`:'1号艇'}</small></div>`)(1-a.combos.reduce((t_,c)=>t_+(c.k[0]==='1'?c.pAi:0),0)):''}
     </div>
     <div class="sc-tags">${tags.map(([c,x])=>`<span class="pill ${c}">${esc(x)}</span>`).join('')}</div>
     <div class="sc-boats">${a.boats.slice().sort((x,y)=>x.waku-y.waku).map(b=>{const er=b.exTime!=null?exs.indexOf(b.exTime)+1:0;
@@ -2689,7 +2689,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='217';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='218';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
