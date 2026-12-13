@@ -9,7 +9,7 @@
   python scraper/crypt.py encrypt data/model.json data/enc/model.json
   python scraper/crypt.py decrypt data/enc/model.json data/model.json
   python scraper/crypt.py pub data/enc/pub.txt
-  python scraper/crypt.py inbox data            # inbox/*.json を enc/picks/ に取り込む
+  python scraper/crypt.py inbox data            # inbox/*.json を enc/picks/ に取り込む（kind:"file" は enc/data/名前.json に置き換え）
 使い方（合言葉なし。公開鍵で封をするだけ）
   python scraper/crypt.py seal data/enc/pub.txt picks.json data/inbox/20261105-xxxx.json
 """
@@ -19,6 +19,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import sys
 import unicodedata
@@ -101,6 +102,16 @@ def main():
                 inc = json.loads(unseal(priv, json.loads(f.read_text(encoding="utf-8"))))
             except Exception as e:  # 壊れた・別の鍵で封をしたもの
                 print(f"  {f.name}: 開けません {e}")
+                continue
+            if inc.get("kind") == "file":
+                # 12/13 各種データ：Claude が封をした集計（例：特別戦ルールの当てはめ成績）を enc/data/名前.json に置き換える
+                name = str(inc.get("name", ""))
+                if not re.fullmatch(r"[a-z0-9_]{1,40}", name) or "body" not in inc:
+                    print(f"  {f.name}: 名前か中身が不正"); continue
+                dst = root / "enc" / "data" / f"{name}.json"
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_text(json.dumps(encrypt_bytes(key, json.dumps(inc["body"], ensure_ascii=False).encode())), encoding="utf-8")
+                f.unlink(); n += 1
                 continue
             date = inc["date"]
             dst = root / "enc" / "picks" / f"{date}.json"

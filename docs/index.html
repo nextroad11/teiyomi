@@ -170,6 +170,8 @@ table.card.cdv{table-layout:fixed;width:100%;min-width:0}.card.cdv th,.card.cdv 
 .sc-head h2{font-family:var(--f-display);font-size:24px;margin:0;font-weight:400}.sc-head h2 small{font-size:14px;color:var(--muted)}
 .sc-head .meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .sc-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dat-kpi{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dat-kpi .k{padding:8px 4px}.dat-kpi .k b{font-size:15px;letter-spacing:-.02em}.dat-kpi .k b.plus{color:var(--good)}
+.dat-tbl{min-width:0!important}.dat-tbl th,.dat-tbl td{padding:6px 4px;white-space:nowrap;font-size:12px}.dat-tbl td.plus{color:var(--good);font-weight:700}.dat-tbl tr.dh td{background:var(--sunk);font-weight:700;text-align:left}.dat-per{list-style:none;padding:0;margin:0;display:grid;gap:8px}.dat-per li{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px}.dat-per li b{display:block;font-size:12px;color:var(--muted);font-weight:700}.dat-per .plus{color:var(--good);font-weight:700}.dat-tbl tr.hit td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 .sc-kpi .k{background:var(--bg);border-radius:12px;padding:8px 6px;text-align:center;display:grid;gap:1px}
 .sc-kpi .k span{font-size:11px;color:var(--muted);font-weight:600}.sc-kpi .k b{font:700 22px var(--f-num);line-height:1.2}.sc-kpi .k small{font-size:10px;color:var(--muted)}
 .sc-kpi .ex-hi{background:color-mix(in srgb,var(--good) 16%,transparent)}.sc-kpi .ex-hi b{color:var(--good)}
@@ -419,6 +421,7 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
     <button role="tab" id="tab-man" aria-selected="false" data-view="man">万舟</button>
     <button role="tab" id="tab-pl" aria-selected="false" data-view="pl">選手</button>
     <button role="tab" id="tab-rec" aria-selected="false" data-view="rec">成績</button>
+    <button role="tab" id="tab-dat" aria-selected="false" data-view="dat">各種データ</button>
   </div>
 </div></header>
 
@@ -447,6 +450,7 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
   <section id="v-nige" hidden></section>
   <section id="v-nigel" hidden></section>
   <section id="v-rec" hidden></section>
+  <section id="v-dat" hidden></section>
   <p class="disclaim">確率は公式の出走表・直前情報から計算した推定値で、的中を保証するものではありません。舟券は20歳から、無理のない金額で。データ出典：BOAT RACE オフィシャルウェブサイト。</p>
 </main>
 <div class="toast" id="toast" hidden></div>
@@ -1354,7 +1358,7 @@ let picks=LS.get('picks',{}), exMan=LS.get('ex',{}), resMan=LS.get('res',{}), hi
 
 /* ============ 状態とデータ ============ */
 let dates=[], dateSel=null, races=[], jcdSel=null, raceId=null, view=LS.get('view','yoso');
-if(!['yoso','kin','ike','self','nige','nigel','tobu','toku','man','pl','rec'].includes(view))view='yoso';
+if(!['yoso','kin','ike','self','nige','nigel','tobu','toku','man','pl','rec','dat'].includes(view))view='yoso';
 const calc={mode:'form',sel:[new Set([1]),new Set([2,3]),new Set([2,3,4])],stake:100};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1457,9 +1461,9 @@ function renderChips(){
 }
 const cur=()=>races.find(r=>r.id===raceId)||null;
 function renderView(){
-  ['yoso','kin','ike','table','self','nige','nigel','bw','tobu','toku','man','pl','rec'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});if(typeof updGroups==='function')updGroups();
-  $('#chips').hidden=view==='rec'||view==='tobu'||view==='toku'||view==='pl'||view==='bw'||view==='man';
-  if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='nige')renderSelf(true);else if(view==='nigel')renderNigeList();else if(view==='table')renderTable();else renderRec();
+  ['yoso','kin','ike','table','self','nige','nigel','bw','tobu','toku','man','pl','rec','dat'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});if(typeof updGroups==='function')updGroups();
+  $('#chips').hidden=view==='rec'||view==='tobu'||view==='toku'||view==='pl'||view==='bw'||view==='man'||view==='dat';
+  if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='nige')renderSelf(true);else if(view==='nigel')renderNigeList();else if(view==='table')renderTable();else if(view==='dat')renderDat();else renderRec();
 }
 const emptyState=()=>`<div class="empty"><b>この日のレースデータはまだありません。</b><br>毎朝7時ごろに、その日の全場の出走表を自動で取り込みます。</div>`;
 const WIND=['','北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
@@ -2689,7 +2693,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='218';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='219';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
@@ -2940,6 +2944,63 @@ function learnPanel(){
     </div>
     <p class="hint">学習日 ${esc((REPORT.trainedAt||'').slice(0,10))}。毎週月曜に最新のデータで学習し直します。</p></div>`;
 }
+// 12/13 殿：「その他」に「各種データ」。特別戦（イン飛び）の今のルールを、締切前オッズがある期間に当てはめた成績を出す。
+// 数字は Claude が毎晩、アプリの記録と生データ（結果・締切前オッズ）の2通りで照らし合わせ、一致したものだけを封をして渡す（enc/data/toku_bt.json）。
+// ここでは渡されたレースの一覧から合計を出すだけ（コードに成績の数字は書かない）。
+let DAT=null,DAT_P=null;
+function datSum(L){let st=0,ret=0,hit=0,big=0,run=0,best=0,bal=0,pk=0,dd=0;
+  for(const x of L){st+=x.st;ret+=x.ret;if(x.ret>0){hit++;big=Math.max(big,x.ret);run=0;}else{run++;best=Math.max(best,run);}bal+=x.ret-x.st;pk=Math.max(pk,bal);dd=Math.max(dd,pk-bal);}
+  return {n:L.length,hit,st,ret,pl:ret-st,roi:st?ret/st:null,roiX:st?(ret-big)/st:null,streak:best,dd};}
+function renderDat(){
+  const el=$('#v-dat');
+  if(!DAT){el.innerHTML='<div class="empty">データを読み込み中…</div>';
+    if(!DAT_P)DAT_P=fetchEnc('data/toku_bt.json').then(x=>{DAT=x;}).catch(()=>{DAT={err:1};}).finally(()=>{if(view==='dat')renderDat();});return;}
+  if(DAT.err||!Array.isArray(DAT.races)){el.innerHTML='<div class="empty"><b>データがまだありません。</b><br>毎晩の集計のあとに入ります。</div>';return;}
+  const md=d=>`${+d.slice(4,6)}/${+d.slice(6)}`,sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n).toLocaleString('ja-JP')+'円',cls=n=>n>0?'plus':n<0?'minus':'';
+  const pc0=p=>p==null?'-':Math.round(p*100)+'%';
+  const L=DAT.races.slice().sort((a,b)=>a.d.localeCompare(b.d)||String(a.dl||'').localeCompare(String(b.dl||''))||a.id.localeCompare(b.id));
+  const T=datSum(L),lt=DAT.learnedTo;
+  const A1=L.filter(x=>x.d<=lt),A2=L.filter(x=>x.d>lt);
+  const skipN=k=>Object.values(DAT.skip||{}).reduce((t,v)=>t+(v[k]||0),0);
+  const row=(lab,S)=>`<li><b>${lab}</b>${S.n}R・的中${S.hit}（${S.n?pc0(S.hit/S.n):'-'}）・回収率${pc0(S.roi)}・<span class="${cls(S.pl)}">${sg(S.pl)}</span>・最長連敗${S.streak}R</li>`;
+  const nxt=d=>{const x=new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6)+1);return `${x.getMonth()+1}/${x.getDate()}`;};
+  const days=[...new Set(L.map(x=>x.d))];let cum=0;
+  const dayRows=days.map(d=>{const D=L.filter(x=>x.d===d),S=datSum(D);cum+=S.pl;const sk=DAT.skip&&DAT.skip[d]||{};
+    return `<tr><td class="src">${md(d)}</td><td>${S.n}R</td><td>${S.hit}</td><td class="${cls(S.pl)}">${sg(S.pl).replace('円','')}</td><td class="${cls(cum)}">${sg(cum).replace('円','')}</td></tr>`;}).join('');
+  const raceRows=days.map(d=>{const D=L.filter(x=>x.d===d),S=datSum(D);
+    return `<tr class="dh"><td colspan="4">${md(d)}　${S.n}R・<span class="${cls(S.pl)}">${sg(S.pl)}</span></td></tr>`+D.map(x=>{const hit=x.ret>0;
+    return `<tr class="${hit?'hit':''}"><td class="src">${esc(x.v||VENUES[+x.id.slice(9,11)]||'')}${x.rno}R</td><td>${esc(x.res)}</td><td>${x.m!=null?x.m.toFixed(1)+'倍':'-'}</td><td>${hit?x.ret.toLocaleString()+'円':(x.res&&x.res[0]==='1'?'逃げ':'外')}</td></tr>`;}).join('');}).join('');
+  el.innerHTML=`<div style="display:grid;gap:16px">
+  <div class="panel"><h3>特別戦（イン飛び）：今のルールを当てはめた成績</h3>
+    <p class="sub">${md(DAT.from)}〜${md(DAT.to)}（締切前オッズがある日。${(DAT.noOdds||[]).map(md).join('・')||'なし'}はオッズが無いので除く）・1レース${(DAT.unit||12000).toLocaleString()}円・最終更新 ${esc(String(DAT.updated||'').replace('T',' '))}</p>
+    <div class="sc-kpi dat-kpi">
+      <div class="k"><span>レース数</span><b>${T.n}R</b><small>見送り ${skipN('low')}R・オッズなし ${skipN('noodds')}R</small></div>
+      <div class="k"><span>的中</span><b>${T.hit}R</b><small>的中率 ${T.n?pc0(T.hit/T.n):'-'}</small></div>
+      <div class="k"><span>回収率</span><b>${pc0(T.roi)}</b><small>一番大きい当たりを除くと ${pc0(T.roiX)}</small></div>
+      <div class="k"><span>購入</span><b>${T.st.toLocaleString()}</b><small>円</small></div>
+      <div class="k"><span>払戻</span><b>${T.ret.toLocaleString()}</b><small>円</small></div>
+      <div class="k"><span>収支</span><b class="${cls(T.pl)}">${(T.pl>0?'+':T.pl<0?'−':'')+Math.abs(T.pl).toLocaleString()}</b><small>円</small></div>
+      <div class="k"><span>最長連敗</span><b>${T.streak}R</b><small>${(T.streak*(DAT.unit||12000)).toLocaleString()}円ぶん</small></div>
+      <div class="k"><span>一番大きい落ち込み</span><b>${T.dd.toLocaleString()}</b><small>円（1レースの${(T.dd/(DAT.unit||12000)).toFixed(1)}倍）</small></div>
+      <div class="k"><span>1日あたり</span><b>${days.length?(T.n/days.length).toFixed(1):'-'}R</b><small>当てはまるレースがあった${days.length}日</small></div>
+    </div></div>
+  <div class="panel"><h3>期間で分けて</h3><ul class="dat-per">
+    ${row('全期間',T)}${A1.length?row(`AIが学習に使った期間（${md(DAT.from)}〜${md(lt)}）`,datSum(A1)):''}${A2.length?row(`AIが学習していない期間（${nxt(lt)}〜）`,datSum(A2)):''}
+    </ul>
+    <p class="foot">当てはめに使ったAIの確率：${md(DAT.from)}〜12/10は11/19までのデータで学習したAI、12/11からはその日より前のデータで学習したAI（毎日学習し直したもの）。「学習に使った期間」は、AIがそのレースの結果を知っているので、ふつうは良く出やすい期間です。</p></div>
+  <details class="panel"><summary><b>日ごと</b><span class="sub">（押すと開く）</span></summary><div style="overflow-x:auto"><table class="rec dat-tbl"><thead><tr><th>日</th><th>R</th><th>的中</th><th>収支（円）</th><th>累計（円）</th></tr></thead><tbody>${dayRows}</tbody></table></div></details>
+  <details class="panel"><summary><b>レースごと</b><span class="sub">（押すと開く・当たりに色）</span></summary><div style="overflow-x:auto"><table class="rec dat-tbl"><thead><tr><th>レース</th><th>結果</th><th>合成</th><th>払戻</th></tr></thead><tbody>${raceRows}</tbody></table></div>
+    <p class="foot">「逃げ」は1号艇が1着、「外」は1号艇が負けたが12点の外。合成は締切前オッズでの12点の合成オッズ。1レース${(DAT.unit||12000).toLocaleString()}円。</p></details>
+  <div class="panel"><h3>この数字の見方</h3><ul class="sub">
+    <li>このルールの線（1号艇A1・負ける確率${Math.round(TOKU_LOSE*100)}%以上・${KIN2.pts}点・合成${KIN2.minMult}倍以上・配分）は、この期間のデータも見て決めたものです。決めるのに使った期間に当てはめているので、これから先より良く出やすい数字です。</li>
+    <li>本番で特別戦予想を出したのは12/5からです（12/5は1号艇A級、12/6までは均等買い）。それより前の日は、今のルールで数え直したものです。</li>
+    <li>見送り（合成${KIN2.minMult}倍未満）と配分は、締切前オッズで決めています。確定オッズとは違います。払戻は確定の払戻金です。</li>
+    <li>数字は、アプリの記録と生のデータ（結果・締切前オッズ）の2通りで計算し、一致したものだけを載せています。毎晩の集計のあとに更新します。</li>
+    <li>予想は参考情報です。的中や利益を保証するものではありません。</li>
+  </ul></div>
+  ${kinRuleHtml()}
+  </div>`;
+}
 function renderRec(){
   const el=$('#v-rec');
   const done=races.filter(r=>{const x=resultOf(r);return x&&x.order&&A(r);});
@@ -2974,7 +3035,7 @@ $('#date').addEventListener('change',e=>{dateSel=e.target.value;raceId=null;load
 $('#saionji').addEventListener('click',copySaionji);
 $('#venue').addEventListener('change',e=>{jcdSel=+e.target.value;LS.set('jcd',jcdSel);raceId=null;renderChips();renderView();});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;raceId=b.dataset.id;renderChips();renderView();});
-var TAB_GROUPS={g1:['nigel','nige'],g2:['tobu','toku','self'],g3:['yoso','kin','ike'],g4:['man','pl','rec']};
+var TAB_GROUPS={g1:['nigel','nige'],g2:['tobu','toku','self'],g3:['yoso','kin','ike'],g4:['man','pl','rec','dat']};
 function tabLabel(v){const b=document.getElementById('tab-'+v);return b?b.textContent.trim():v;}
 function updGroups(){if(!TAB_GROUPS)return;document.querySelectorAll('.tabs .grp').forEach(b=>{const on=TAB_GROUPS[b.dataset.grp].includes(view);b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.querySelector('small').textContent=on?tabLabel(view):'';});}
 document.querySelectorAll('.tabs .grp').forEach(b=>b.addEventListener('click',()=>{const m=$('#tabmenu'),g=b.dataset.grp;
