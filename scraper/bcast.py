@@ -88,8 +88,10 @@ def mon_venues(D: str, root: Path) -> dict:
     if c is not None:
         return {int(k): v for k, v in c.items()}
     out = {}
+    fail = 0
     for j in range(1, 25):
         t = get(f"/hp_txt/{j:02d}/bc_mon_2_{D[:6]}_{j:02d}.txt")
+        fail += t is None
         for l in lines_of(t or "")[1:]:
             c2 = l.split("\t")
             if len(c2) >= 4 and c2[0].isdigit() and c2[0] <= D <= c2[1]:
@@ -97,6 +99,8 @@ def mon_venues(D: str, root: Path) -> dict:
                           "start": c2[0], "end": c2[1]}
     cache.parent.mkdir(exist_ok=True)
     write_json(cache, {str(k): v for k, v in out.items()})
+    if fail:
+        print(f"月の予定が読めなかった場 {fail}（当日の開催一覧で補う）", flush=True)
     return out
 
 
@@ -176,9 +180,21 @@ def build_card(D: str, day: dict, root: Path, full: bool = False) -> int:
     return n
 
 
-def apply_holding(D: str, day: dict) -> int:
+def apply_holding(D: str, day: dict, root: Path | None = None) -> int:
     hl = holding(D)
     n = 0
+    # 12/13 住之江：朝に作った「開催している場」の一覧（mon_）で、月の予定の読み込みに失敗した場が抜けたまま1日使われた。
+    # 当日の開催一覧に載っている場が抜けていたら足す（足した場は次の回で出走表を取りに行く）
+    if root is not None and hl:
+        cache = root / "bcast" / f"mon_{D}.json"
+        c = read_json(cache, None)
+        if c is not None:
+            miss = [j for j in hl if str(j) not in c]
+            if miss:
+                for j in miss:
+                    c[str(j)] = {"title": hl[j]["title"], "grade": hl[j]["grade"], "start": D, "end": D, "fromHolding": True}
+                write_json(cache, c)
+                print(f"開催一覧から場を足した: {miss}", flush=True)
     for r in day["races"]:
         h = hl.get(r["jcd"])
         if not h:
@@ -467,7 +483,7 @@ def tick(root: Path, D: str, now: dt.datetime) -> dict:
     h = ts(day, "holdingAt")
     if not h or (now - h).total_seconds() > 1800 or any(not r.get("deadline") for r in day["races"]):
         if not h or (now - h).total_seconds() > 300:
-            st["dl"] = apply_holding(D, day)
+            st["dl"] = apply_holding(D, day, root)
     for r in day["races"]:   # あとから入ったレース：締切がその時刻より前なら「その時点では買えなかった」
         if r.get("cardAddedAt") and "lateCard" not in r and r.get("deadline"):
             d0 = deadline_dt(r)
