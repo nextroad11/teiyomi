@@ -209,6 +209,7 @@ def apply_holding(D: str, day: dict, root: Path | None = None) -> int:
         if i < len(h["names"]) and h["names"][i]: r["name"] = h["names"][i]
         if i < len(h["cancel"]) and h["cancel"][i]: r["cancel"] = h["cancel"][i]
     # 締切後に出走表が入ったレースは、開催一覧の締切が「確定」になっていて時刻が分からない。前後のレースの締切の中間で見積もる（11/24 尼崎10R）
+    nodl = {x["jcd"] for x in day["races"]} - {x["jcd"] for x in day["races"] if x.get("deadline")}
     for r in day["races"]:
         if r.get("deadline"):
             continue
@@ -217,6 +218,13 @@ def apply_holding(D: str, day: dict, root: Path | None = None) -> int:
         m = lambda t: int(t.split(":")[0]) * 60 + int(t.split(":")[1])
         ks = sorted(same)
         step = (m(same[ks[-1]]) - m(same[ks[0]])) / (ks[-1] - ks[0]) if len(ks) >= 2 and ks[-1] > ks[0] else 30
+        if r["jcd"] in nodl and root is not None:
+            # 12/13 びわこ：その場の全レースが終わってから出走表が入ると、締切が1つも分からない。前の日の同じ場・同じレースの締切で見積もる
+            pD = (dt.date(int(D[:4]), int(D[4:6]), int(D[6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
+            pv = {x["rno"]: x.get("deadline") for x in read_json(root / f"{pD}.json", {"races": []}).get("races", []) if x.get("jcd") == r["jcd"]}
+            if re.match(r"^\d{1,2}:\d{2}$", pv.get(r["rno"]) or ""):
+                r["deadline"] = pv[r["rno"]]; r["deadlineEst"] = True; r["lateCard"] = True; n += 1
+            continue
         if a and b:
             v = m(same[a]) + (m(same[b]) - m(same[a])) * (r["rno"] - a) // (b - a)
         elif b:   # 11/25 大村：前半のレースが全部終わってから入ったときは、後ろのレースの間隔から見積もる
@@ -510,7 +518,7 @@ def tick(root: Path, D: str, now: dt.datetime) -> dict:
             bf["stt2"] = True
         res = r.get("result") or {}
         done = res.get("order") and res.get("payout") and res.get("km") and res.get("st")
-        if not done and mins <= -2 and mins >= -360:
+        if not done and mins <= -2 and (mins >= -360 or r.get("lateCard")):   # 12/13 あとから入ったレースは、締切から時間がたっていても結果を取る
             la = ts(res, "at")
             if not la or (now - la).total_seconds() >= RECHECK:
                 if not update_result(r, D, now):
