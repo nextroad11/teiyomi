@@ -218,12 +218,15 @@ def apply_holding(D: str, day: dict, root: Path | None = None) -> int:
         m = lambda t: int(t.split(":")[0]) * 60 + int(t.split(":")[1])
         ks = sorted(same)
         step = (m(same[ks[-1]]) - m(same[ks[0]])) / (ks[-1] - ks[0]) if len(ks) >= 2 and ks[-1] > ks[0] else 30
-        if r["jcd"] in nodl and root is not None:
-            # 12/13 びわこ：その場の全レースが終わってから出走表が入ると、締切が1つも分からない。前の日の同じ場・同じレースの締切で見積もる
-            pD = (dt.date(int(D[:4]), int(D[4:6]), int(D[6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
-            pv = {x["rno"]: x.get("deadline") for x in read_json(root / f"{pD}.json", {"races": []}).get("races", []) if x.get("jcd") == r["jcd"]}
-            if re.match(r"^\d{1,2}:\d{2}$", pv.get(r["rno"]) or ""):
-                r["deadline"] = pv[r["rno"]]; r["deadlineEst"] = True; r["lateCard"] = True; n += 1
+        if r["jcd"] in nodl:
+            # 12/13 びわこ：その場の全レースが終わってから出走表が入ると、締切が1つも分からない。前の日の同じ場・同じレースの締切で見積もる。
+            # 12/14 直し：前の晩に作る翌日の出走表（まだ締切が1つも無い）にまで効いて、全レースに「締切後に入った」印が付いた。
+            #   → あとから入ったレース（cardAddedAt があるもの）だけにする。印は下の「あとから入ったレース」の判定（締切と入った時刻の前後）に任せる
+            if root is not None and r.get("cardAddedAt"):
+                pD = (dt.date(int(D[:4]), int(D[4:6]), int(D[6:])) - dt.timedelta(days=1)).strftime("%Y%m%d")
+                pv = {x["rno"]: x.get("deadline") for x in read_json(root / f"{pD}.json", {"races": []}).get("races", []) if x.get("jcd") == r["jcd"]}
+                if re.match(r"^\d{1,2}:\d{2}$", pv.get(r["rno"]) or ""):
+                    r["deadline"] = pv[r["rno"]]; r["deadlineEst"] = True; n += 1
             continue
         if a and b:
             v = m(same[a]) + (m(same[b]) - m(same[a])) * (r["rno"] - a) // (b - a)
@@ -488,6 +491,13 @@ def tick(root: Path, D: str, now: dt.datetime) -> dict:
                     if r["id"] not in before_ids:
                         r["cardAddedAt"] = now.isoformat(timespec="seconds")   # 締切との前後は、締切時刻が入ってから決める
                 day["cardRetryAt"] = now.isoformat(timespec="seconds")
+    # 12/14：12/13 の直しの誤りで、前の晩に作った出走表の全レースに「締切後に入った」印（lateCard）が付いた（12/14・12/15 の分）。
+    #   見積もりの印（deadlineEst）が付いたものは印を外し、あとから入ったレースは締切と入った時刻の前後で決め直す（1日1回）
+    if D >= "20261214" and not day.get("lateFix1214"):
+        for r in day["races"]:
+            if r.get("deadlineEst") and r.get("lateCard"):
+                r.pop("lateCard", None); r.pop("deadlineEst", None)
+        day["lateFix1214"] = True
     h = ts(day, "holdingAt")
     if not h or (now - h).total_seconds() > 1800 or any(not r.get("deadline") for r in day["races"]):
         if not h or (now - h).total_seconds() > 300:
