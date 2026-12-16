@@ -146,7 +146,7 @@ function render(d,rows){
   if(past)h+=`<p class="warn">過去の日は今の学習で計算し直した予想です。当時画面に出ていた予想とは違うことがあります。</p>`;
   h+=`<div class="panel"><b>期間の記録</b><p class="sub">選んだ日まで、指定した日から1日ずつ計算し直して足します（少し時間がかかります）。</p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="from">${DATES.filter(x=>x<=d).slice().sort().reverse().map(x=>`<option value="${x}">${fmtD(x)}から</option>`).join('')}</select><button id="sumBtn">計算する</button></div><div id="sumOut"></div></div>`;
-  h+=`<div class="panel venue"><h2>締切順（${L.length}レース）</h2>${L.map(r=>{
+  h+=`<div class="panel venue"><h2>${fmtD(d)} のレース（締切順・${L.length}レース）</h2><p class="sub">ほかの日のレースは、いちばん上の日付で切り替えます。</p>${L.map(r=>{
       const st=r.cancel?`<span class="tag">${esc(r.cancel)}</span>`:r.late?'<span class="tag">締切後に出走表が入ったため予想なし</span>':'';
       const ex=r.hasEx?'<span class="tag">展示後</span>':'<span class="tag">展示前</span>';
       const only=r.only?'<span class="tag kata">本線だけ</span>':'';
@@ -165,10 +165,11 @@ function render(d,rows){
   $('#sumBtn').addEventListener('click',()=>sumRange($('#from').value,d));
 }
 let DATES=[];
+let pend=null;
 async function show(d){
-  if(busy)return;busy=true;$('#out').innerHTML='<div class="panel"><p class="sub">計算中…</p></div>';
+  if(busy){pend=d;return;}busy=true;$('#out').innerHTML='<div class="panel"><p class="sub">計算中…</p></div>';
   try{const rows=await rowsOf(d);render(d,rows);}catch(e){$('#out').innerHTML='<div class="panel"><p class="sub">計算できませんでした。少し待って開き直してください。</p></div>';}
-  busy=false;
+  busy=false;if(pend){const x=pend;pend=null;show(x);}
 }
 async function sumRange(a,b){
   if(busy)return;busy=true;const out=$('#sumOut');const ds=DATES.filter(x=>x>=a&&x<=b).sort();
@@ -177,7 +178,7 @@ async function sumRange(a,b){
     await rowsOf(b);
     out.innerHTML=recHtml(T,`${fmtD(ds[0])}〜${fmtD(b)}（${ds.length}日）`).replace('<div class="panel">','<div>')+(T.big?`<p class="sub">一番大きい当たり ${yen(T.big)}。これを除いた回収率 ${roi(T.ret-T.big,T.st)}。</p>`:'');}
   catch(_){out.innerHTML='<p class="sub">計算できませんでした。</p>';}
-  busy=false;
+  busy=false;if(pend){const x=pend;pend=null;show(x);}
 }
 (async()=>{
   const ok=await waitEngine();
