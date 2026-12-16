@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>全レース予想</title>
+<link rel="icon" type="image/png" href="../favicon.png?v=2">
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#1b1f24;--sub:#5d6670;--line:#e2e6ea;--accent:#1f6fd1;--ana:#d9692a;--good:#18864b;--bad:#b3261e;--chip:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--surface:#171c23;--text:#e8edf2;--sub:#9aa6b2;--line:#2a323c;--accent:#62a8f2;--ana:#f39257;--good:#4cc38a;--bad:#ff7b72;--chip:#222a33}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1 1 auto}
+header a{color:var(--accent);font-size:13px;text-decoration:none}
+select,button,input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sub{color:var(--sub);font-size:13px;margin:4px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+.kpi div{background:var(--chip);border-radius:8px;padding:8px 10px}
+.kpi b{display:block;font-size:18px}
+.venue h2{font-size:16px;margin:0 0 6px}
+.race{border-top:1px solid var(--line);padding:8px 0;display:grid;gap:4px}
+.race:first-of-type{border-top:0}
+.rh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.rh b{font-size:15px}
+.tag{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--chip);color:var(--sub)}
+.tag.kata{background:var(--good);color:#fff}
+.f{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.f .l{font-size:12px;font-weight:700;min-width:2.5em}
+.f .l.h{color:var(--accent)}.f .l.a{color:var(--ana)}
+.f code{font:600 15px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.03em}
+.f .n{font-size:12px;color:var(--sub)}
+.hit{color:var(--good);font-weight:700}.miss{color:var(--sub)}
+.res{font-size:13px}
+#lockbox{display:none}
+#lockbox.on{display:block}
+.warn{border-left:4px solid var(--ana);padding:6px 10px;background:color-mix(in srgb,var(--ana) 10%,transparent);border-radius:6px;font-size:13px}
+iframe#eng{position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <h1>全レース予想（本線＋穴）</h1>
+  <select id="date" aria-label="日付" hidden></select>
+  <a href="../">艇読みへ</a>
+</header>
+<main>
+  <div class="panel" id="lockbox">
+    <p>艇読みと同じ合言葉を入れてください。</p>
+    <form id="lockf" style="display:flex;gap:8px"><input id="pw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉" placeholder="合言葉" style="flex:1"><button>開く</button></form>
+    <p class="sub" id="lockmsg"></p>
+  </div>
+  <div id="out"><div class="panel"><p class="sub">読み込み中…</p></div></div>
+  <div class="panel">
+    <p class="sub"><b>この予想について</b>：艇読みのAIと同じ計算です。本線は「的中見込み30%に届く一番少ない点数」、穴は「本線と1点も重ならない目で、的中見込み10%に届く一番少ない点数」のフォーメーションです（見込みは補正後の確率）。予想は参考情報で、当たりを約束するものではありません。</p>
+    <p class="sub">「本線がとても固いレースは本線だけ」にする線は、過去のデータで確かめてから決めます。それまでは全レース本線＋穴で出します。</p>
+    <p class="sub">記録は1点100円で買った場合の計算です。締切後に出走表が入ったレース・中止のレースは記録に入れません。過去の日は今の学習で計算し直した予想なので、当時画面に出ていた予想とは違うことがあります。</p>
+  </div>
+</main>
+<iframe id="eng" src="../index.html" title="計算用" aria-hidden="true" tabindex="-1"></iframe>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const eng=$('#eng');
+const W=()=>eng.contentWindow, E=src=>W().eval(src);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=v=>v==null?'-':Math.round(v*100)+'%';
+const yen=v=>v==null?'-':Number(v).toLocaleString()+'円';
+const fmtD=d=>`${+d.slice(4,6)}/${+d.slice(6,8)}`;
+const today=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10).replace(/-/g,'');
+let busy=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitEngine(){
+  for(let i=0;i<1200;i++){
+    try{
+      const d=eng.contentDocument, lock=d&&d.querySelector('#lock');
+      if(lock&&!lock.hidden){$('#lockbox').classList.add('on');$('#out').innerHTML='';}
+      if(E('typeof STATS!=="undefined"&&STATS!==null&&typeof dates!=="undefined"&&dates.length>0&&typeof formsOf==="function"'))return true;
+    }catch(_){}
+    await sleep(250);
+  }
+  return false;
+}
+$('#lockf').addEventListener('submit',e=>{e.preventDefault();
+  try{const d=eng.contentDocument;d.querySelector('#lockpw').value=$('#pw').value;d.querySelector('#lockf').requestSubmit();$('#lockmsg').textContent='確認中…';
+    setTimeout(()=>{const m=d.querySelector('#lockmsg');if(d.querySelector('#lock').hidden){$('#lockbox').classList.remove('on');$('#lockmsg').textContent='';}else if(m)$('#lockmsg').textContent=m.textContent;},1500);}catch(_){}});
+async function rowsOf(d){
+  W().__d=d;
+  await E('(async()=>{dateSel=__d;raceId=null;await loadDay();try{await loadOdds(true);}catch(_){}})()');
+  return E(`(()=>{const out=[];for(const r of races.filter(x=>String(x.id).slice(0,8)===__d)){let a=null;try{a=A(r);}catch(e){}let F=null;try{F=a?formsOf(a):null;}catch(e){}const res=resultOf(r);
+    const f=x=>x?{label:x.label,n:x.n,keys:x.keys,p:pSum(a,x.keys,x.p)}:null;
+    out.push({id:r.id,jcd:r.jcd,venue:r.venue||VENUES[r.jcd],rno:r.rno,deadline:r.deadline||'',cancel:r.cancel||null,late:!!r.lateCard,hasEx:!!(r.before&&r.before.complete),
+      level:a?a.level:null,h:F?f(F.h):null,an:F?f(F.a):null,res:res&&res.order?{order:res.order,payout:res.payout||null}:null});}
+    return JSON.parse(JSON.stringify(out));})()`);
+}
+function rec(rows){
+  const z={n:0,hH:0,hA:0,st:0,ret:0,retH:0,retA:0,stH:0,stA:0,big:0};
+  for(const r of rows){if(r.cancel||r.late||!r.res||!r.res.payout||!r.h)continue;
+    z.n++;const sh=r.h.n*100,sa=r.an?r.an.n*100:0;z.stH+=sh;z.stA+=sa;
+    const hh=r.h.keys.includes(r.res.order),ha=!!(r.an&&r.an.keys.includes(r.res.order));
+    if(hh){z.hH++;z.retH+=r.res.payout;}if(ha){z.hA++;z.retA+=r.res.payout;}
+    if(hh||ha)z.big=Math.max(z.big,r.res.payout);}
+  z.st=z.stH+z.stA;z.ret=z.retH+z.retA;return z;
+}
+const roi=(r,s)=>s?Math.round(r/s*100)+'%':'-';
+function recHtml(z,title){
+  return `<div class="panel"><b>${esc(title)}</b>${z.n?`<div class="kpi">
+    <div>本線<b>${z.hH}/${z.n}R</b><span class="sub">${yen(z.stH)}→${yen(z.retH)}（${roi(z.retH,z.stH)}）</span></div>
+    <div>穴<b>${z.hA}/${z.n}R</b><span class="sub">${yen(z.stA)}→${yen(z.retA)}（${roi(z.retA,z.stA)}）</span></div>
+    <div>合計<b>${roi(z.ret,z.st)}</b><span class="sub">${yen(z.st)}→${yen(z.ret)}・収支${(z.ret-z.st>=0?'＋':'−')+Math.abs(z.ret-z.st).toLocaleString()}円</span></div></div>`
+    :'<p class="sub">結果の出たレースはまだありません。</p>'}</div>`;
+}
+function fRow(cls,lab,x,res){
+  if(!x)return `<div class="f"><span class="l ${cls}">${lab}</span><span class="n">組めませんでした</span></div>`;
+  const h=res&&x.keys.includes(res.order);
+  return `<div class="f"><span class="l ${cls}">${lab}</span><code>${esc(x.label)}</code><span class="n">${x.n}点・見込み${pc(x.p)}</span>${res?(h?'<span class="hit">的中</span>':''):''}</div>`;
+}
+function render(d,rows){
+  const byV={};for(const r of rows)(byV[r.jcd]=byV[r.jcd]||[]).push(r);
+  const vs=Object.keys(byV).sort((a,b)=>a-b);
+  const past=d<today();
+  let h=recHtml(rec(rows),`${fmtD(d)} の記録（1点100円）`);
+  if(past)h+=`<p class="warn">過去の日は今の学習で計算し直した予想です。当時画面に出ていた予想とは違うことがあります。</p>`;
+  h+=`<div class="panel"><b>期間の記録</b><p class="sub">選んだ日まで、指定した日から1日ずつ計算し直して足します（少し時間がかかります）。</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="from">${DATES.filter(x=>x<=d).slice().reverse().map(x=>`<option value="${x}">${fmtD(x)}から</option>`).join('')}</select><button id="sumBtn">計算する</button></div><div id="sumOut"></div></div>`;
+  for(const j of vs){const L=byV[j].sort((a,b)=>a.rno-b.rno);
+    h+=`<div class="panel venue"><h2>${esc(L[0].venue)}</h2>${L.map(r=>{
+      const st=r.cancel?`<span class="tag">${esc(r.cancel)}</span>`:r.late?'<span class="tag">締切後に出走表が入ったため予想なし</span>':'';
+      const kata=r.level==='kata'?'<span class="tag kata">堅い</span>':'';
+      const ex=r.hasEx?'':'<span class="tag">展示前</span>';
+      const res=r.res?`<span class="res">結果 ${esc(r.res.order)}${r.res.payout?' '+yen(r.res.payout):''}</span>`:'';
+      return `<div class="race"><div class="rh"><b>${r.rno}R</b><span class="sub">${esc(r.deadline)}</span>${kata}${ex}${st}${res}</div>
+        ${r.cancel||r.late?'':fRow('h','本線',r.h,r.res)+fRow('a','穴',r.an,r.res)}</div>`;}).join('')}</div>`;}
+  if(!vs.length)h+='<div class="panel"><p class="sub">この日のレースはありません。</p></div>';
+  $('#out').innerHTML=h;
+  $('#sumBtn').addEventListener('click',()=>sumRange($('#from').value,d));
+}
+let DATES=[];
+async function show(d){
+  if(busy)return;busy=true;$('#out').innerHTML='<div class="panel"><p class="sub">計算中…</p></div>';
+  try{const rows=await rowsOf(d);render(d,rows);}catch(e){$('#out').innerHTML='<div class="panel"><p class="sub">計算できませんでした。少し待って開き直してください。</p></div>';}
+  busy=false;
+}
+async function sumRange(a,b){
+  if(busy)return;busy=true;const out=$('#sumOut');const ds=DATES.filter(x=>x>=a&&x<=b).sort();
+  const T={n:0,hH:0,hA:0,st:0,ret:0,retH:0,retA:0,stH:0,stA:0,big:0};
+  try{for(let i=0;i<ds.length;i++){out.innerHTML=`<p class="sub">計算中… ${i+1}/${ds.length}日</p>`;const z=rec(await rowsOf(ds[i]));for(const k in T)T[k]=k==='big'?Math.max(T[k],z[k]):T[k]+z[k];}
+    await rowsOf(b);
+    out.innerHTML=recHtml(T,`${fmtD(ds[0])}〜${fmtD(b)}（${ds.length}日）`).replace('<div class="panel">','<div>')+(T.big?`<p class="sub">一番大きい当たり ${yen(T.big)}。これを除いた回収率 ${roi(T.ret-T.big,T.st)}。</p>`:'');}
+  catch(_){out.innerHTML='<p class="sub">計算できませんでした。</p>';}
+  busy=false;
+}
+(async()=>{
+  const ok=await waitEngine();
+  if(!ok){$('#out').innerHTML='<div class="panel"><p class="sub">艇読みのデータを読み込めませんでした。開き直してください。</p></div>';return;}
+  $('#lockbox').classList.remove('on');
+  DATES=E('dates.slice()');
+  const sel=$('#date');sel.innerHTML=DATES.map(d=>`<option value="${d}">${fmtD(d)}</option>`).join('');
+  const d0=E('dateSel')||DATES[0];sel.value=d0;sel.hidden=false;
+  sel.addEventListener('change',()=>show(sel.value));
+  show(d0);
+})();
+</script>
+</body>
+</html>
