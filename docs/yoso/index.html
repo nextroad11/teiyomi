@@ -34,6 +34,7 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:12px}
 .f .l.h{color:var(--accent)}.f .l.a{color:var(--ana)}
 .f code{font:600 15px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.03em}
 .f .n{font-size:12px;color:var(--sub)}
+.f.pre code{font-size:13px;font-weight:500}
 .hit{color:var(--good);font-weight:700}.miss{color:var(--sub)}
 .res{font-size:13px}
 #lockbox{display:none}
@@ -58,7 +59,7 @@ iframe#eng{position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-eve
   <div class="panel">
     <p class="sub"><b>この予想について</b>：艇読みのAIと同じ計算です。本線は「的中見込み30%に届く一番少ない点数」、穴は「本線と1点も重ならない目で、的中見込み10%に届く一番少ない点数」のフォーメーションです（見込みは補正後の確率）。予想は参考情報で、当たりを約束するものではありません。</p>
     <p class="sub">「本線がとても固いレースは本線だけ」にする線は、過去のデータで確かめてから決めます。それまでは全レース本線＋穴で出します。</p>
-    <p class="sub">記録は1点100円で買った場合の計算です。締切後に出走表が入ったレース・中止のレースは記録に入れません。過去の日は今の学習で計算し直した予想なので、当時画面に出ていた予想とは違うことがあります。</p>
+    <p class="sub">予想は展示（スタート展示・オリジナル展示）が出ると計算し直すので、展示前と変わることがあります。変わったレースは展示前の目も小さく出します。記録は展示後の予想を1点100円で買った場合の計算です。締切後に出走表が入ったレース・中止のレースは記録に入れません。過去の日は今の学習で計算し直した予想なので、当時画面に出ていた予想とは違うことがあります。</p>
   </div>
 </main>
 <iframe id="eng" src="../index.html" title="計算用" aria-hidden="true" tabindex="-1"></iframe>
@@ -91,10 +92,10 @@ $('#lockf').addEventListener('submit',e=>{e.preventDefault();
 async function rowsOf(d){
   W().__d=d;
   await E('(async()=>{dateSel=__d;raceId=null;await loadDay();try{await loadOdds(true);}catch(_){}})()');
-  return E(`(()=>{const out=[];for(const r of races.filter(x=>String(x.id).slice(0,8)===__d)){let a=null;try{a=A(r);}catch(e){}let F=null;try{F=a?formsOf(a):null;}catch(e){}const res=resultOf(r);
-    const f=x=>x?{label:x.label,n:x.n,keys:x.keys,p:pSum(a,x.keys,x.p)}:null;
+  return E(`(()=>{const out=[];for(const r of races.filter(x=>String(x.id).slice(0,8)===__d)){let a=null;try{a=A(r);}catch(e){}let F=null;try{F=a?formsOf(a):null;}catch(e){}let a0=null,F0=null;try{a0=analyze({...r,before:null,odds:null});F0=a0?formsOf(a0):null;}catch(e){}const res=resultOf(r);
+    const f=(x,aa)=>x?{label:x.label,n:x.n,keys:x.keys,p:pSum(aa||a,x.keys,x.p)}:null;
     out.push({id:r.id,jcd:r.jcd,venue:r.venue||VENUES[r.jcd],rno:r.rno,deadline:r.deadline||'',cancel:r.cancel||null,late:!!r.lateCard,hasEx:!!(r.before&&r.before.complete),
-      level:a?a.level:null,h:F?f(F.h):null,an:F?f(F.a):null,res:res&&res.order?{order:res.order,payout:res.payout||null}:null});}
+      level:a?a.level:null,h:F?f(F.h):null,an:F?f(F.a):null,h0:F0?f(F0.h,a0):null,an0:F0?f(F0.a,a0):null,res:res&&res.order?{order:res.order,payout:res.payout||null}:null});}
     return JSON.parse(JSON.stringify(out));})()`);
 }
 function rec(rows){
@@ -114,28 +115,27 @@ function recHtml(z,title){
     <div>合計<b>${roi(z.ret,z.st)}</b><span class="sub">${yen(z.st)}→${yen(z.ret)}・収支${(z.ret-z.st>=0?'＋':'−')+Math.abs(z.ret-z.st).toLocaleString()}円</span></div></div>`
     :'<p class="sub">結果の出たレースはまだありません。</p>'}</div>`;
 }
-function fRow(cls,lab,x,res){
+function fRow(cls,lab,x,res,x0,ex){
   if(!x)return `<div class="f"><span class="l ${cls}">${lab}</span><span class="n">組めませんでした</span></div>`;
   const h=res&&x.keys.includes(res.order);
-  return `<div class="f"><span class="l ${cls}">${lab}</span><code>${esc(x.label)}</code><span class="n">${x.n}点・見込み${pc(x.p)}</span>${res?(h?'<span class="hit">的中</span>':''):''}</div>`;
+  const ch=ex&&x0&&x0.label!==x.label?`<div class="f pre"><span class="l"></span><span class="n">展示前は <code>${esc(x0.label)}</code>（${x0.n}点${res&&x0.keys.includes(res.order)?'・的中':''}）→ 展示で変わりました</span></div>`:'';
+  return `<div class="f"><span class="l ${cls}">${lab}</span><code>${esc(x.label)}</code><span class="n">${x.n}点・見込み${pc(x.p)}</span>${res?(h?'<span class="hit">的中</span>':''):''}</div>${ch}`;
 }
 function render(d,rows){
-  const byV={};for(const r of rows)(byV[r.jcd]=byV[r.jcd]||[]).push(r);
-  const vs=Object.keys(byV).sort((a,b)=>a-b);
-  const past=d<today();
-  let h=recHtml(rec(rows),`${fmtD(d)} の記録（1点100円）`);
+  const L=rows.slice().sort((x,y)=>(!!x.cancel-!!y.cancel)||(x.deadline||'99').localeCompare(y.deadline||'99')||x.jcd-y.jcd||x.rno-y.rno);
+  const past=d<today(), chg=rows.filter(r=>r.hasEx&&r.h&&r.h0&&(r.h.label!==r.h0.label||((r.an&&r.an.label)!==(r.an0&&r.an0.label)))).length;
+  let h=recHtml(rec(rows),`${fmtD(d)} の記録（1点100円・展示後の予想で計算）`);
   if(past)h+=`<p class="warn">過去の日は今の学習で計算し直した予想です。当時画面に出ていた予想とは違うことがあります。</p>`;
   h+=`<div class="panel"><b>期間の記録</b><p class="sub">選んだ日まで、指定した日から1日ずつ計算し直して足します（少し時間がかかります）。</p>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="from">${DATES.filter(x=>x<=d).slice().reverse().map(x=>`<option value="${x}">${fmtD(x)}から</option>`).join('')}</select><button id="sumBtn">計算する</button></div><div id="sumOut"></div></div>`;
-  for(const j of vs){const L=byV[j].sort((a,b)=>a.rno-b.rno);
-    h+=`<div class="panel venue"><h2>${esc(L[0].venue)}</h2>${L.map(r=>{
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="from">${DATES.filter(x=>x<=d).slice().sort().reverse().map(x=>`<option value="${x}">${fmtD(x)}から</option>`).join('')}</select><button id="sumBtn">計算する</button></div><div id="sumOut"></div></div>`;
+  h+=`<div class="panel venue"><h2>締切順（${L.length}レース${chg?`・展示で予想が変わったレース ${chg}`:''}）</h2>${L.map(r=>{
       const st=r.cancel?`<span class="tag">${esc(r.cancel)}</span>`:r.late?'<span class="tag">締切後に出走表が入ったため予想なし</span>':'';
       const kata=r.level==='kata'?'<span class="tag kata">堅い</span>':'';
-      const ex=r.hasEx?'':'<span class="tag">展示前</span>';
+      const ex=r.hasEx?'<span class="tag">展示後</span>':'<span class="tag">展示前</span>';
       const res=r.res?`<span class="res">結果 ${esc(r.res.order)}${r.res.payout?' '+yen(r.res.payout):''}</span>`:'';
-      return `<div class="race"><div class="rh"><b>${r.rno}R</b><span class="sub">${esc(r.deadline)}</span>${kata}${ex}${st}${res}</div>
-        ${r.cancel||r.late?'':fRow('h','本線',r.h,r.res)+fRow('a','穴',r.an,r.res)}</div>`;}).join('')}</div>`;}
-  if(!vs.length)h+='<div class="panel"><p class="sub">この日のレースはありません。</p></div>';
+      return `<div class="race"><div class="rh"><span class="sub">${esc(r.deadline||'--:--')}</span><b>${esc(r.venue)} ${r.rno}R</b>${kata}${r.cancel||r.late?'':ex}${st}${res}</div>
+        ${r.cancel||r.late?'':fRow('h','本線',r.h,r.res,r.h0,r.hasEx)+fRow('a','穴',r.an,r.res,r.an0,r.hasEx)}</div>`;}).join('')}</div>`;
+  if(!L.length)h+='<div class="panel"><p class="sub">この日のレースはありません。</p></div>';
   $('#out').innerHTML=h;
   $('#sumBtn').addEventListener('click',()=>sumRange($('#from').value,d));
 }
