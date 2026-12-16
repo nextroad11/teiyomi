@@ -57,9 +57,9 @@ iframe#eng{position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-eve
   </div>
   <div id="out"><div class="panel"><p class="sub">読み込み中…</p></div></div>
   <div class="panel">
-    <p class="sub"><b>この予想について</b>：艇読みのAIと同じ計算です。本線は「的中見込み30%に届く一番少ない点数」、穴は「本線と1点も重ならない目で、的中見込み10%に届く一番少ない点数」のフォーメーションです（見込みは補正後の確率）。予想は参考情報で、当たりを約束するものではありません。</p>
-    <p class="sub">「本線がとても固いレースは本線だけ」にする線は、過去のデータで確かめてから決めます。それまでは全レース本線＋穴で出します。</p>
-    <p class="sub">予想は展示（スタート展示・オリジナル展示）が出ると計算し直すので、展示前と変わることがあります。変わったレースは展示前の目も小さく出します。記録は展示後の予想を1点100円で買った場合の計算です。締切後に出走表が入ったレース・中止のレースは記録に入れません。過去の日は今の学習で計算し直した予想なので、当時画面に出ていた予想とは違うことがあります。</p>
+    <p class="sub"><b>この予想について</b>：艇読みのAIと同じ計算です。本線は「的中見込み30%に届く一番少ない点数」のフォーメーション。穴は本線に入っていない目のうち、予想を出す時点のオッズで80倍以上の目を、AIの確率が高い順に「24点−本線の点数」まで並べます（最終オッズで80倍を割っても入れ替えません）。1号艇が飛ぶ確率が15%以下のレースは本線だけです。予想は参考情報で、当たりを約束するものではありません。</p>
+    <p class="sub">推奨は今は1点100円の均等です。記録には比べる用に「資金配分（どの目が当たっても同じくらい戻る配分）」の回収率も出し、データがたまったらどちらにするか決めます。</p>
+    <p class="sub">予想は展示が出ると計算し直すので、展示前と変わることがあります（本線が変わったレースは展示前の目も出します）。記録は展示後の予想で、締切後に出走表が入ったレース・中止のレースは入れません。過去の日は今の学習で計算し直した予想なので、当時画面に出ていた予想とは違うことがあります。</p>
   </div>
 </main>
 <iframe id="eng" src="../index.html" title="計算用" aria-hidden="true" tabindex="-1"></iframe>
@@ -89,52 +89,66 @@ async function waitEngine(){
 $('#lockf').addEventListener('submit',e=>{e.preventDefault();
   try{const d=eng.contentDocument;d.querySelector('#lockpw').value=$('#pw').value;d.querySelector('#lockf').requestSubmit();$('#lockmsg').textContent='確認中…';
     setTimeout(()=>{const m=d.querySelector('#lockmsg');if(d.querySelector('#lock').hidden){$('#lockbox').classList.remove('on');$('#lockmsg').textContent='';}else if(m)$('#lockmsg').textContent=m.textContent;},1500);}catch(_){}});
+const ANA_MIN=80, MAX_PTS=24, ONLY_TOBU=0.15, UNIT=100;
 async function rowsOf(d){
   W().__d=d;
   await E('(async()=>{dateSel=__d;raceId=null;await loadDay();try{await loadOdds(true);}catch(_){}})()');
-  return E(`(()=>{const out=[];for(const r of races.filter(x=>String(x.id).slice(0,8)===__d)){let a=null;try{a=A(r);}catch(e){}let F=null;try{F=a?formsOf(a):null;}catch(e){}let a0=null,F0=null;try{a0=analyze({...r,before:null,odds:null});F0=a0?formsOf(a0):null;}catch(e){}const res=resultOf(r);
-    const f=(x,aa)=>x?{label:x.label,n:x.n,keys:x.keys,p:pSum(aa||a,x.keys,x.p)}:null;
+  return E(`(()=>{const out=[];for(const r of races.filter(x=>String(x.id).slice(0,8)===__d)){let a=null;try{a=A(r);}catch(e){}let F=null;try{F=a?formsOf(a):null;}catch(e){}
+    let a0=null,F0=null;try{a0=analyze({...r,before:null,odds:null});F0=a0?formsOf(a0):null;}catch(e){}const res=resultOf(r);
+    const od=oddsOf(r), H=F&&F.h?F.h:null, tobu=a?(a.cal?a.cal.one.tobu:a.one.tobu):null, only=tobu!=null&&tobu<=${ONLY_TOBU};
+    let ana=[],anaNote='';
+    if(H&&!only){if(!od)anaNote='オッズ待ち';else{const hs=new Set(H.keys);
+      ana=a.combos.filter(c=>!hs.has(c.k)&&(od.o[c.k]||0)>=${ANA_MIN}).sort((x,y)=>y.pAi-x.pAi).slice(0,Math.max(0,${MAX_PTS}-H.keys.length)).map(c=>({k:c.k,o:od.o[c.k],p:pcOf(a,c.k)||c.pAi}));
+      if(!ana.length)anaNote='${ANA_MIN}倍以上の目なし';}}
+    const keys=H?H.keys.slice(0,${MAX_PTS}).concat(ana.map(x=>x.k)):[];
+    let al=null;if(od&&keys.length&&keys.every(k=>od.o[k])){try{const S=stakesOf(keys,od.o);al={st:S.st,tot:S.tot};}catch(e){}}
     out.push({id:r.id,jcd:r.jcd,venue:r.venue||VENUES[r.jcd],rno:r.rno,deadline:r.deadline||'',cancel:r.cancel||null,late:!!r.lateCard,hasEx:!!(r.before&&r.before.complete),
-      level:a?a.level:null,h:F?f(F.h):null,an:F?f(F.a):null,h0:F0?f(F0.h,a0):null,an0:F0?f(F0.a,a0):null,res:res&&res.order?{order:res.order,payout:res.payout||null}:null});}
+      level:a?a.level:null,tobu,only,
+      h:H?{label:H.label,n:Math.min(H.n,${MAX_PTS}),keys:H.keys.slice(0,${MAX_PTS}),p:pSum(a,H.keys,H.p)}:null,
+      h0:F0&&F0.h?{label:F0.h.label,n:F0.h.n,keys:F0.h.keys}:null,
+      ana,anaNote,okind:od?od.kind:null,al,res:res&&res.order?{order:res.order,payout:res.payout||null}:null});}
     return JSON.parse(JSON.stringify(out));})()`);
 }
 function rec(rows){
-  const z={n:0,hH:0,hA:0,st:0,ret:0,retH:0,retA:0,stH:0,stA:0,big:0};
+  const z={n:0,hH:0,hA:0,stH:0,stA:0,retH:0,retA:0,big:0,an:0,ast:0,aret:0,abig:0};
   for(const r of rows){if(r.cancel||r.late||!r.res||!r.res.payout||!r.h)continue;
-    z.n++;const sh=r.h.n*100,sa=r.an?r.an.n*100:0;z.stH+=sh;z.stA+=sa;
-    const hh=r.h.keys.includes(r.res.order),ha=!!(r.an&&r.an.keys.includes(r.res.order));
-    if(hh){z.hH++;z.retH+=r.res.payout;}if(ha){z.hA++;z.retA+=r.res.payout;}
-    if(hh||ha)z.big=Math.max(z.big,r.res.payout);}
+    z.n++;const o=r.res.order,pay=r.res.payout,hh=r.h.keys.includes(o),ha=r.ana.some(x=>x.k===o);
+    z.stH+=r.h.n*UNIT;z.stA+=r.ana.length*UNIT;
+    if(hh){z.hH++;z.retH+=pay*UNIT/100;}if(ha){z.hA++;z.retA+=pay*UNIT/100;}if(hh||ha)z.big=Math.max(z.big,pay*UNIT/100);
+    if(r.al){z.an++;z.ast+=r.al.tot;const g=r.al.st[o]?Math.floor(r.al.st[o]*pay/100):0;z.aret+=g;z.abig=Math.max(z.abig,g);}}
   z.st=z.stH+z.stA;z.ret=z.retH+z.retA;return z;
 }
 const roi=(r,s)=>s?Math.round(r/s*100)+'%':'-';
+const sgn=v=>(v>=0?'＋':'−')+Math.abs(v).toLocaleString()+'円';
 function recHtml(z,title){
   return `<div class="panel"><b>${esc(title)}</b>${z.n?`<div class="kpi">
     <div>本線<b>${z.hH}/${z.n}R</b><span class="sub">${yen(z.stH)}→${yen(z.retH)}（${roi(z.retH,z.stH)}）</span></div>
     <div>穴<b>${z.hA}/${z.n}R</b><span class="sub">${yen(z.stA)}→${yen(z.retA)}（${roi(z.retA,z.stA)}）</span></div>
-    <div>合計<b>${roi(z.ret,z.st)}</b><span class="sub">${yen(z.st)}→${yen(z.ret)}・収支${(z.ret-z.st>=0?'＋':'−')+Math.abs(z.ret-z.st).toLocaleString()}円</span></div></div>`
+    <div>合計（1点${UNIT}円）<b>${roi(z.ret,z.st)}</b><span class="sub">${yen(z.st)}→${yen(z.ret)}・${sgn(z.ret-z.st)}</span></div>
+    <div>資金配分なら（比べる用）<b>${roi(z.aret,z.ast)}</b><span class="sub">オッズのそろった${z.an}R。どの目が当たっても同じくらい戻る配分</span></div></div>`
     :'<p class="sub">結果の出たレースはまだありません。</p>'}</div>`;
-}
-function fRow(cls,lab,x,res,x0,ex){
-  if(!x)return `<div class="f"><span class="l ${cls}">${lab}</span><span class="n">組めませんでした</span></div>`;
-  const h=res&&x.keys.includes(res.order);
-  const ch=ex&&x0&&x0.label!==x.label?`<div class="f pre"><span class="l"></span><span class="n">展示前は <code>${esc(x0.label)}</code>（${x0.n}点${res&&x0.keys.includes(res.order)?'・的中':''}）→ 展示で変わりました</span></div>`:'';
-  return `<div class="f"><span class="l ${cls}">${lab}</span><code>${esc(x.label)}</code><span class="n">${x.n}点・見込み${pc(x.p)}</span>${res?(h?'<span class="hit">的中</span>':''):''}</div>${ch}`;
 }
 function render(d,rows){
   const L=rows.slice().sort((x,y)=>(!!x.cancel-!!y.cancel)||(x.deadline||'99').localeCompare(y.deadline||'99')||x.jcd-y.jcd||x.rno-y.rno);
-  const past=d<today(), chg=rows.filter(r=>r.hasEx&&r.h&&r.h0&&(r.h.label!==r.h0.label||((r.an&&r.an.label)!==(r.an0&&r.an0.label)))).length;
-  let h=recHtml(rec(rows),`${fmtD(d)} の記録（1点100円・展示後の予想で計算）`);
+  const past=d<today();
+  let h=recHtml(rec(rows),`${fmtD(d)} の記録（展示後の予想）`);
   if(past)h+=`<p class="warn">過去の日は今の学習で計算し直した予想です。当時画面に出ていた予想とは違うことがあります。</p>`;
   h+=`<div class="panel"><b>期間の記録</b><p class="sub">選んだ日まで、指定した日から1日ずつ計算し直して足します（少し時間がかかります）。</p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="from">${DATES.filter(x=>x<=d).slice().sort().reverse().map(x=>`<option value="${x}">${fmtD(x)}から</option>`).join('')}</select><button id="sumBtn">計算する</button></div><div id="sumOut"></div></div>`;
-  h+=`<div class="panel venue"><h2>締切順（${L.length}レース${chg?`・展示で予想が変わったレース ${chg}`:''}）</h2>${L.map(r=>{
+  h+=`<div class="panel venue"><h2>締切順（${L.length}レース）</h2>${L.map(r=>{
       const st=r.cancel?`<span class="tag">${esc(r.cancel)}</span>`:r.late?'<span class="tag">締切後に出走表が入ったため予想なし</span>':'';
-      const kata=r.level==='kata'?'<span class="tag kata">堅い</span>':'';
       const ex=r.hasEx?'<span class="tag">展示後</span>':'<span class="tag">展示前</span>';
+      const only=r.only?'<span class="tag kata">本線だけ</span>':'';
       const res=r.res?`<span class="res">結果 ${esc(r.res.order)}${r.res.payout?' '+yen(r.res.payout):''}</span>`:'';
-      return `<div class="race"><div class="rh"><span class="sub">${esc(r.deadline||'--:--')}</span><b>${esc(r.venue)} ${r.rno}R</b>${kata}${r.cancel||r.late?'':ex}${st}${res}</div>
-        ${r.cancel||r.late?'':fRow('h','本線',r.h,r.res,r.h0,r.hasEx)+fRow('a','穴',r.an,r.res,r.an0,r.hasEx)}</div>`;}).join('')}</div>`;
+      if(r.cancel||r.late)return `<div class="race"><div class="rh"><span class="sub">${esc(r.deadline||'--:--')}</span><b>${esc(r.venue)} ${r.rno}R</b>${st}${res}</div></div>`;
+      const o=r.res&&r.res.order, n=(r.h?r.h.n:0)+r.ana.length;
+      const hRow=r.h?`<div class="f"><span class="l h">本線</span><code>${esc(r.h.label)}</code><span class="n">${r.h.n}点・見込み${pc(r.h.p)}</span>${o&&r.h.keys.includes(o)?'<span class="hit">的中</span>':''}</div>`
+        +(r.hasEx&&r.h0&&r.h0.label!==r.h.label?`<div class="f pre"><span class="l"></span><span class="n">展示前は <code>${esc(r.h0.label)}</code>（${r.h0.n}点）→ 展示で変わりました</span></div>`:''):'<div class="f"><span class="l h">本線</span><span class="n">組めませんでした</span></div>';
+      const aRow=r.only?'':r.ana.length?`<div class="f"><span class="l a">穴</span><span class="n">${r.ana.length}点・見込み${pc(r.ana.reduce((s,x)=>s+x.p,0))}${r.okind?'（'+esc(r.okind)+'のオッズ）':''}</span>${o&&r.ana.some(x=>x.k===o)?'<span class="hit">的中</span>':''}</div>
+        <div class="f pre"><span class="l"></span><span class="n">${r.ana.map(x=>`<code${o===x.k?' class="hit"':''}>${x.k}</code> ${x.o}倍`).join('　')}</span></div>`
+        :`<div class="f"><span class="l a">穴</span><span class="n">${esc(r.anaNote||'なし')}</span></div>`;
+      return `<div class="race"><div class="rh"><span class="sub">${esc(r.deadline||'--:--')}</span><b>${esc(r.venue)} ${r.rno}R</b>${only}${ex}${st}${res}</div>
+        <div class="sub">1号艇が飛ぶ ${pc(r.tobu)}・合計${n}点・推奨 1点${UNIT}円（${yen(n*UNIT)}）</div>${hRow}${aRow}</div>`;}).join('')}</div>`;
   if(!L.length)h+='<div class="panel"><p class="sub">この日のレースはありません。</p></div>';
   $('#out').innerHTML=h;
   $('#sumBtn').addEventListener('click',()=>sumRange($('#from').value,d));
@@ -147,8 +161,8 @@ async function show(d){
 }
 async function sumRange(a,b){
   if(busy)return;busy=true;const out=$('#sumOut');const ds=DATES.filter(x=>x>=a&&x<=b).sort();
-  const T={n:0,hH:0,hA:0,st:0,ret:0,retH:0,retA:0,stH:0,stA:0,big:0};
-  try{for(let i=0;i<ds.length;i++){out.innerHTML=`<p class="sub">計算中… ${i+1}/${ds.length}日</p>`;const z=rec(await rowsOf(ds[i]));for(const k in T)T[k]=k==='big'?Math.max(T[k],z[k]):T[k]+z[k];}
+  const T={n:0,hH:0,hA:0,st:0,ret:0,retH:0,retA:0,stH:0,stA:0,big:0,an:0,ast:0,aret:0,abig:0};
+  try{for(let i=0;i<ds.length;i++){out.innerHTML=`<p class="sub">計算中… ${i+1}/${ds.length}日</p>`;const z=rec(await rowsOf(ds[i]));for(const k in T)T[k]=(k==='big'||k==='abig')?Math.max(T[k],z[k]):T[k]+z[k];}
     await rowsOf(b);
     out.innerHTML=recHtml(T,`${fmtD(ds[0])}〜${fmtD(b)}（${ds.length}日）`).replace('<div class="panel">','<div>')+(T.big?`<p class="sub">一番大きい当たり ${yen(T.big)}。これを除いた回収率 ${roi(T.ret-T.big,T.st)}。</p>`:'');}
   catch(_){out.innerHTML='<p class="sub">計算できませんでした。</p>';}
