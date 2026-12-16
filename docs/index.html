@@ -1767,7 +1767,8 @@ function renderTobu(kind='ana'){
   const n=rows.length;anaRank(rows);
   // 展示で浮上（参考）：前日は選ばれず、展示後の万舟期待と飛ぶ確率が両方高いもの
   rows.forEach(x=>{x.anaPick=x.pick;});
-  if(TK){const NW=tokuNow();rows.forEach(x=>{x.pick=tokuOK(x.r,x.a0,NW);x.rise=!x.pick&&!!x.a&&tokuOK(x.r,x.a,NW);});}
+  // 12/16 殿「特別戦(イン飛び)の展示後浮上はなしにしてほしい」：特別戦も前日に選んだレースだけを並べる（展示で浮上は出さない）
+  if(TK){const NW=tokuNow();rows.forEach(x=>{x.pick=tokuOK(x.r,x.a0,NW);x.rise=false;});}
   // 11/30 殿：穴レースの「展示で浮上」はやめる（買わせても回収率は良くならず、100倍以上も平均並み。穴予想（AI）が買う前日の穴レースだけを並べる）
   else rows.forEach(x=>{x.rise=false;});
   const AF=TK?false:tobuA; // 12/3 殿：特別戦は選び方が1号艇A級だけになったので、特別戦の「1号艇A級だけ」ボタンはなくす（穴レースは残す）
@@ -2705,7 +2706,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='221';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='222';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
