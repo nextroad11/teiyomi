@@ -37,6 +37,10 @@ main{max-width:760px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:12px}
 .f.pre code{font-size:13px;font-weight:500}
 .hit{color:var(--good);font-weight:700}.miss{color:var(--sub)}
 .res{font-size:13px}
+.rr{font-size:13px;font-weight:700;border-radius:8px;padding:4px 8px;background:var(--chip)}
+.rr.win{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.rr.lose{color:var(--bad)}
+.rr.wait{font-weight:400;color:var(--sub)}
 #lockbox{display:none}
 #lockbox.on{display:block}
 .warn{border-left:4px solid var(--ana);padding:6px 10px;background:color-mix(in srgb,var(--ana) 10%,transparent);border-radius:6px;font-size:13px}
@@ -128,6 +132,13 @@ function recHtml(z,title){
     <div>資金配分なら（比べる用）<b>${roi(z.aret,z.ast)}</b><span class="sub">オッズのそろった${z.an}R。どの目が当たっても同じくらい戻る配分</span></div></div>`
     :'<p class="sub">結果の出たレースはまだありません。</p>'}</div>`;
 }
+function resRow(r,n){
+  if(!r.res)return '<div class="rr wait">結果待ち</div>';
+  const o=r.res.order,pay=r.res.payout,st=n*UNIT,hh=r.h&&r.h.keys.includes(o),ha=r.ana.some(x=>x.k===o);
+  if(!pay)return `<div class="rr">結果 ${esc(o)}（払戻の情報なし）</div>`;
+  const ret=(hh||ha)?pay*UNIT/100:0;
+  return `<div class="rr ${ret?'win':'lose'}">${ret?`的中（${hh?'本線':'穴'}）`:'外れ'}　結果 ${esc(o)}・払戻 ${yen(ret)}／購入 ${yen(st)}・収支 ${sgn(ret-st)}</div>`;
+}
 function render(d,rows){
   const L=rows.slice().sort((x,y)=>(!!x.cancel-!!y.cancel)||(x.deadline||'99').localeCompare(y.deadline||'99')||x.jcd-y.jcd||x.rno-y.rno);
   const past=d<today();
@@ -148,7 +159,7 @@ function render(d,rows){
         <div class="f pre"><span class="l"></span><span class="n">${r.ana.map(x=>`<code${o===x.k?' class="hit"':''}>${x.k}</code> ${x.o}倍`).join('　')}</span></div>`
         :`<div class="f"><span class="l a">穴</span><span class="n">${esc(r.anaNote||'なし')}</span></div>`;
       return `<div class="race"><div class="rh"><span class="sub">${esc(r.deadline||'--:--')}</span><b>${esc(r.venue)} ${r.rno}R</b>${only}${ex}${st}${res}</div>
-        <div class="sub">1号艇が飛ぶ ${pc(r.tobu)}・合計${n}点・推奨 1点${UNIT}円（${yen(n*UNIT)}）</div>${hRow}${aRow}</div>`;}).join('')}</div>`;
+        <div class="sub">1号艇が飛ぶ ${pc(r.tobu)}・合計${n}点・推奨 1点${UNIT}円（${yen(n*UNIT)}）</div>${hRow}${aRow}${resRow(r,n)}</div>`;}).join('')}</div>`;
   if(!L.length)h+='<div class="panel"><p class="sub">この日のレースはありません。</p></div>';
   $('#out').innerHTML=h;
   $('#sumBtn').addEventListener('click',()=>sumRange($('#from').value,d));
