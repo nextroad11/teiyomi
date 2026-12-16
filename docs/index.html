@@ -170,6 +170,7 @@ table.card.cdv{table-layout:fixed;width:100%;min-width:0}.card.cdv th,.card.cdv 
 .sc-head h2{font-family:var(--f-display);font-size:24px;margin:0;font-weight:400}.sc-head h2 small{font-size:14px;color:var(--muted)}
 .sc-head .meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .sc-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.toku-now{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid var(--accent)}.toku-now .sub{flex:1 1 220px;margin:0}.toku-now .tn-btn{flex:0 0 auto;font-size:13px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700}
 .dat-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dat-pick label{font-size:13px;font-weight:700;color:var(--muted)}.dat-pick select{flex:1 1 200px;min-width:0;font-size:15px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}.dat-kpi{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dat-kpi .k{padding:8px 4px}.dat-kpi .k b{font-size:15px;letter-spacing:-.02em}.dat-kpi .k b.plus{color:var(--good)}
 .dat-tbl{min-width:0!important}.dat-tbl th,.dat-tbl td{padding:6px 4px;white-space:nowrap;font-size:12px}.dat-tbl td.plus{color:var(--good);font-weight:700}.dat-tbl tr.dh td{background:var(--sunk);font-weight:700;text-align:left}.dat-per{list-style:none;padding:0;margin:0;display:grid;gap:8px}.dat-per li{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px}.dat-per li b{display:block;font-size:12px;color:var(--muted);font-weight:700}.dat-per .plus{color:var(--good);font-weight:700}.dat-tbl tr.hit td{background:color-mix(in srgb,var(--good) 10%,transparent)}
 .sc-kpi .k{background:var(--bg);border-radius:12px;padding:8px 6px;text-align:center;display:grid;gap:1px}
@@ -828,6 +829,16 @@ function kinForm(a,r,od){
   return {label:best.label,n:best.keys.length,p:best.p,keys:best.keys,cut,S:{st:best.st,tot:best.tot,minRet}};
 }
 const KIN_CACHE={};
+// 12/16 殿「特別戦の過去ページを全部見て考えたい。今の選定基準に直して表示してほしい」：特別戦・特別戦予想のページの表示の切り替え。
+// オンのあいだは、過去の日も今の決まりで表示する（1号艇A1だけ・特別戦予想は12点・合成5倍以上・12,000円を配分）。
+// ブラウザの画面だけの切り替え。毎晩の集計・通知・見張り（node で動かすもの）は当時の決まりのまま。初めはオン。
+var TOKU_NOW_V=null;
+function tokuNow(){if(TOKU_NOW_V===null){try{TOKU_NOW_V=(typeof HTMLElement!=='undefined')&&LS.get('tokuNow',true)!==false;}catch(_){TOKU_NOW_V=false;}}return TOKU_NOW_V;}
+function setTokuNow(v){TOKU_NOW_V=!!v;try{LS.set('tokuNow',!!v);}catch(_){}}
+const TOKU_OLD_BEFORE='20261207'; // この日より前は、当時の決まりと今の決まりが違う
+function tokuNowBanner(){if(!(String(dateSel)<TOKU_OLD_BEFORE))return '';const on=tokuNow();
+  return `<div class="panel toku-now${on?' on':''}"><p class="sub">${on?`<b>この日は今の決まりで表示しています</b>（1号艇A1・ほかにA級3艇以上・負ける確率${Math.round(TOKU_LOSE*100)}%以上・特別戦予想は${KIN2.pts}点・合成${KIN2.minMult}倍以上・12,000円を配分）。当時の決まりとは違います。`:'<b>この日は当時の決まりで表示しています</b>（12/5までは1号艇A級、12/6までは1点1,000円の均等、12/4までは特別戦予想は前の形）。'}</p>
+    <button type="button" class="tn-btn" data-toku-now="${on?0:1}">${on?'当時の決まりで見る':'今の決まりで見る'}</button></div>`;}
 const KIN2={pts:12,unit:1000,minMult:5};
 const KIN2_ALLOC_FROM='20261207';
 // money を、どの目が当たっても同じくらい戻るように100円単位で分ける。余りの100円は戻りが一番少ない目から足して、money ちょうどにする
@@ -835,14 +846,14 @@ function allocEven(keys,odds,money){const S=splitAll(keys,odds,money);
   while(S.tot+100<=money){const k=keys.reduce((m,x)=>S.st[x]*odds[x]<S.st[m]*odds[m]?x:m,keys[0]);S.st[k]+=100;S.tot+=100;}return S;}
 function kin2(a,r){
   let a0=null;try{a0=analyze({...r,before:null,odds:null});}catch(e){}
-  if(!a0||!tokuOK(r,a0))return {h:null,a:null,skip:{skip:'特別戦ページのレースではない'}};
+  if(!a0||!tokuOK(r,a0,tokuNow()))return {h:null,a:null,skip:{skip:'特別戦ページのレースではない'}};
   const od=oddsOf(r);if(!od)return {wait:true};
   const cs=a.combos.filter(c=>c.k[0]!=='1').sort((x,y)=>y.pAi-x.pAi).slice(0,KIN2.pts);
   const keys=cs.map(c=>c.k);if(!keys.every(k=>od.o[k]))return {h:null,a:null,od,skip:{skip:'オッズが欠けている'}};
   const mult=1/keys.reduce((t,k)=>t+1/od.o[k],0),P=cs.reduce((t,c)=>t+c.pAi,0);
   if(mult<KIN2.minMult)return {h:null,a:null,od,skip:{skip:`12点の合成オッズ ${mult.toFixed(1)}倍（${KIN2.minMult}倍未満。当たっても釣り合うリターンがない）`}};
   // 12/7 殿「特別戦も以後資金配分して買う」：12/7から、12点に1レース12,000円を、どの目が当たっても同じくらい戻るように100円単位で配分（12/6までは1点1,000円）
-  if(String(r.id).slice(0,8)>=KIN2_ALLOC_FROM){const S=allocEven(keys,od.o,KIN2.unit*keys.length);S.minRet=Math.min(...keys.map(k=>S.st[k]*od.o[k]))/S.tot;
+  if(tokuNow()||String(r.id).slice(0,8)>=KIN2_ALLOC_FROM){const S=allocEven(keys,od.o,KIN2.unit*keys.length);S.minRet=Math.min(...keys.map(k=>S.st[k]*od.o[k]))/S.tot;
     return {h:null,a:{keys,n:keys.length,p:P,label:keys.join(' '),S,mult,kin2:true,alloc:true},od,skip:null};}
   const st={};keys.forEach(k=>st[k]=KIN2.unit);
   return {h:null,a:{keys,n:keys.length,p:P,label:keys.join(' '),S:{st,tot:KIN2.unit*keys.length},mult,kin2:true},od,skip:null};
@@ -870,7 +881,7 @@ function personForms(pid,a,r){
     const an={keys,n:keys.length,p:P,label:keys.join(' '),S,ev,mult};
     return {h:null,a:an,od,skip:null};}
   // 12/5〜 金予想の新しいルール（12/4 金城さん）：特別戦ページのレースだけ・イン飛びの目をAIの確率が高い順に12点・1点1,000円・12点の合成オッズ5倍以上
-  if(pid==='kin'&&String(r.id).slice(0,8)>='20261205')return kin2(a,r);
+  if(pid==='kin'&&(tokuNow()||String(r.id).slice(0,8)>='20261205'))return kin2(a,r);
   if(pid==='kin'&&r.jcd===3)return {h:null,a:null,skip:{skip:'江戸川は対象外'}};
   // 11/26 金城さん：負け方の予想（自分で予想ページ・上位5つ）に載った艇が2艇だけのときは見送る。
   // AIがインの負け方を◯・◎側に絞っているレースで、▲△の1着が少ない（11/14〜26：見送る約70Rは回収率62%。入れると102%→109%、前半121→127%・後半90→98%）
@@ -1180,15 +1191,15 @@ function renderPerson(pid){
   const a=A(r);if(!a){el.innerHTML=`<div class="empty">このレースは出走データが不完全です。</div>`;return;}
   const res=resultOf(r);
   const draw=()=>{const F=personForms(pid,a,r);
-    const rule=x=>(pid==='kin'&&x===P.ana&&String(r.id).slice(0,8)>='20261205')?`特別戦のレースで、1号艇以外が1着の目をAIの確率順に${KIN2.pts}点・${String(r.id).slice(0,8)>=KIN2_ALLOC_FROM?`1レース${(KIN2.pts*KIN2.unit).toLocaleString()}円をどの目でも同じくらい戻るように配分`:`1点${KIN2.unit.toLocaleString()}円`}・${KIN2.pts}点の合成オッズ${KIN2.minMult}倍以上`:(pid==='ike'&&P.value&&x===P.ana)?`AIの上位${P.value.pts.join('〜')}点（期待値の目安が高いほう）で期待値の目安${P.value.evMin.toFixed(1)}以上・1レース${P.value.budget.toLocaleString()}円まで`:x?`的中見込み${Math.round(x.hit*100)}%以上${x.minOdds?`・1点${x.minOdds}倍以上${pid==='ike'?'（締切前）':''}`:''}${x.maxPts?`・${x.maxPts}点以内`:''}${x.ret?`・当たったら${Math.round(x.ret*100)}%以上`:''}`:'買わない';
-    const block=(lab,f,x)=>{if(!x)return `<p class="sub">${P.custom==='kin'?'特別戦予想の買い目は1種類です（下の欄）。':P.name+'さんは本線を買いません。'}</p>`;if(F.wait)return `<p class="sub">${lab}：オッズがまだ出ていません（締切15分前から取り込みます）。</p>`;
+    const rule=x=>(pid==='kin'&&x===P.ana&&(tokuNow()||String(r.id).slice(0,8)>='20261205'))?`特別戦のレースで、1号艇以外が1着の目をAIの確率順に${KIN2.pts}点・${(tokuNow()||String(r.id).slice(0,8)>=KIN2_ALLOC_FROM)?`1レース${(KIN2.pts*KIN2.unit).toLocaleString()}円をどの目でも同じくらい戻るように配分`:`1点${KIN2.unit.toLocaleString()}円`}・${KIN2.pts}点の合成オッズ${KIN2.minMult}倍以上`:(pid==='ike'&&P.value&&x===P.ana)?`AIの上位${P.value.pts.join('〜')}点（期待値の目安が高いほう）で期待値の目安${P.value.evMin.toFixed(1)}以上・1レース${P.value.budget.toLocaleString()}円まで`:x?`的中見込み${Math.round(x.hit*100)}%以上${x.minOdds?`・1点${x.minOdds}倍以上${pid==='ike'?'（締切前）':''}`:''}${x.maxPts?`・${x.maxPts}点以内`:''}${x.ret?`・当たったら${Math.round(x.ret*100)}%以上`:''}`:'買わない';
+    const block=(lab,f,x)=>{if(!x)return `<p class="sub">${P.custom==='kin'?'特別戦予想の買い目は1種類です（下の欄）。':P.name+'さんは本線を買いません。'}</p>`;if(F.wait)return String(dateSel)<todayJST()?`<p class="sub">${lab}：この日はオッズの記録がないので、買い目は出せません（オッズは11/12から。11/19・11/20は無し）。</p>`:`<p class="sub">${lab}：オッズがまだ出ていません（締切15分前から取り込みます）。</p>`;
       if(!f)return F.skip?`<p class="sub">見送り：${esc(F.skip.skip)}。${F.skip.cut?`（切った艇：${F.skip.cut}号艇）`:''}</p>`:`<p class="sub">${lab}：条件（${rule(x)}）を満たす組み方がないので見送り。</p>`;
       const S=f.S?f.S:F.od?(x.ret?stakesOf(f.keys,F.od.o,x.ret):(()=>{const u=P.unit?P.unit(f.n):100,st={};f.keys.forEach(k=>st[k]=u);return {st,tot:f.keys.length*u,u,minRet:Math.min(...f.keys.map(k=>F.od.o[k]))/f.keys.length,flat:true};})()):null;
       return `${formRow(lab,f,a)}${f.ev?`<p class="sub">期待値の目安 <b>${f.ev.toFixed(2)}</b>（AIの見込み${Math.round(f.p*100)}% × 当たると${f.mult.toFixed(1)}倍。決まりに使っている補正前の値で、補正後の見込みは${Math.round((a&&a.cal?f.keys.reduce((t,k)=>t+pcOf(a,k),0):f.p)*100)}%）→ ${f.ev>=1.5?'2万円':f.ev>=1.2?'1.5万円':'1万円'}で勝負</p>`:''}<ul class="combo-list">${(pid==='kin'?f.keys.slice().sort():f.keys).map(k=>{const c=a.combos.find(c=>c.k===k);return `<li class="combo${res&&res.order===k?' hit':''}"><span class="nums">${comboHtml(k)}</span><span class="bar"><span style="width:${Math.min(100,(a.cal?pcOf(a,c.k)/Math.max(...Object.values(a.cal.pc)):c.pAi/a.combos[0].pAi)*100)}%"></span></span><span class="val">${pct(a.cal?pcOf(a,c.k):c.pAi)}${S?`<small>${F.od.o[k]}倍・${S.st[k]}円</small>`:''}${res&&res.order===k?`<span class="hitbadge">的中${S&&res.payout?` ${Math.round(S.st[k]*res.payout/100).toLocaleString()}円`:''}</span>`:''}</span></li>`;}).join('')}</ul>
         ${f.wide?`<p class="sub">全部100倍以上の目なので、18点まで広げて組んでいます。</p>`:''}
         ${f.cut?`<p class="sub">切った艇：${f.cut}号艇（3着以内に一番絡みづらい）</p>`:''}
         ${S?`<p class="foot">合計${S.tot.toLocaleString()}円。${S.flat?`1点${S.u.toLocaleString()}円（当たったときは${Math.round(S.minRet*100)}%以上）`:`どの目が当たっても${Math.round(S.minRet*100)}%以上戻る配分`}。オッズは${F.od.kind}。</p>`:''}`;};
-    el.innerHTML=`<div style="display:grid;gap:14px">${raceHead(r,a)}${personBanner(pid,r)}
+    el.innerHTML=`<div style="display:grid;gap:14px">${pid==='kin'?tokuNowBanner():''}${raceHead(r,a)}${personBanner(pid,r)}
       <div class="picks">${pid==='ike'?ikeAnaHtml(r,a,res):`<div class="panel honsen"><h3><span class="mark">本線</span>${P.label||P.short+'予想'}（${rule(P.honsen)}）</h3>${block('フォーメーション',F.h,P.honsen)}</div>`}
       <div class="panel ana"><h3><span class="mark">${pid==='ike'?'単発':'穴'}</span>${P.label||P.short+'予想'}（${rule(P.ana)}）</h3>
         ${pid==='ike'&&ODDS.date===dateSel&&(()=>{const x=rollOf(r);return x?`<p class="sub"><span class="pill" style="background:#ede9fe">このレースは転がし${'①②'[x.i]}の${x.j+1}レース目</span></p>`:'';})()||''}
@@ -1201,7 +1212,7 @@ function renderPerson(pid){
         ${P.rules?`<ul class="sub">${P.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><details><summary class="sub">これまでの経緯</summary><ul class="sub">${P.log.map(x=>`<li>${x.d}：${esc(x.t)}</li>`).join('')}</ul></details>`
           :P.log.length?`<ul class="sub">${P.log.map(x=>`<li>${x.d}：${esc(x.t)}</li>`).join('')}</ul>`:'<p class="sub">まだご意見をうかがっていません。</p>'}</div>`}</div>`;};
   draw();
-  el.onclick=e=>{const dg=e.target.closest('.ike-go');if(dg){e.preventDefault();dateSel=dg.dataset.d;raceId=null;const ds=$('#date');if(ds)ds.value=dateSel;loadDay();window.scrollTo({top:0,behavior:'smooth'});return;}
+  el.onclick=e=>{const tn=e.target.closest('[data-toku-now]');if(tn){e.preventDefault();setTokuNow(tn.dataset.tokuNow==='1');draw();return;}const dg=e.target.closest('.ike-go');if(dg){e.preventDefault();dateSel=dg.dataset.d;raceId=null;const ds=$('#date');if(ds)ds.value=dateSel;loadDay();window.scrollTo({top:0,behavior:'smooth'});return;}
     const g=e.target.closest('[data-go]');if(!g)return;e.preventDefault();const x=races.find(q=>q.id===g.dataset.go);if(x){raceId=x.id;jcdSel=x.jcd;renderAll();window.scrollTo({top:0,behavior:'smooth'});}};
   if(ODDS.date!==dateSel)loadOdds().then(()=>{if(view===pid&&cur()===r)draw();});
 }
@@ -1742,9 +1753,9 @@ const TOKU_LOSE=0.45;   // 12/4 殿：40%→45%・ほかにA級3艇以上のま�
 // （レース名で選んでいたとき＋1号艇A級は1日13.9R・41%・7,265円・17%）
 // 12/5 殿：12/6から1号艇A1だけ（11/12〜12/4で合成5倍以上の特別戦：1号艇A1 48R・132%、A2 20R・的中1・24%。A2で的中が下がる理由が見つからず、成績がついてこない以上は勝負レースに推せない）。12/5までは前のまま（1号艇A級）
 const TOKU_A1_FROM='20261206';
-const tokuLineup=r=>{const bs=r.boats||[];const b1=bs.find(b=>b.waku===1);if(!b1)return false;const c1=b1.cls||'';
-  const ok1=String(r.id||'').slice(0,8)>=TOKU_A1_FROM?c1==='A1':/^A/.test(c1);return ok1&&bs.filter(b=>b.waku!==1&&/^A/.test(b.cls||'')).length>=3;};
-const tokuOK=(r,a)=>r.jcd!==3&&['ippan','G3','G3b'].includes(r.grade)&&!bigGradeDay(r)&&tokuLineup(r)&&!!a&&!!a.ink&&a.ink.lose>=TOKU_LOSE;
+const tokuLineup=(r,now)=>{const bs=r.boats||[];const b1=bs.find(b=>b.waku===1);if(!b1)return false;const c1=b1.cls||'';
+  const ok1=(now||String(r.id||'').slice(0,8)>=TOKU_A1_FROM)?c1==='A1':/^A/.test(c1);return ok1&&bs.filter(b=>b.waku!==1&&/^A/.test(b.cls||'')).length>=3;};
+const tokuOK=(r,a,now)=>r.jcd!==3&&['ippan','G3','G3b'].includes(r.grade)&&!bigGradeDay(r)&&tokuLineup(r,now)&&!!a&&!!a.ink&&a.ink.lose>=TOKU_LOSE; // now：画面で「今の決まりで見る」とき（穴の除外・集計・通知は当時の決まり）
 function renderTobu(kind='ana'){
   const TK=kind==='toku';
   const el=$(TK?'#v-toku':'#v-tobu');if(!races.length){el.innerHTML=emptyState();return;}
@@ -1756,7 +1767,8 @@ function renderTobu(kind='ana'){
   const n=rows.length;anaRank(rows);
   // 展示で浮上（参考）：前日は選ばれず、展示後の万舟期待と飛ぶ確率が両方高いもの
   rows.forEach(x=>{x.anaPick=x.pick;});
-  if(TK)rows.forEach(x=>{x.pick=tokuOK(x.r,x.a0);x.rise=!x.pick&&!!x.a&&tokuOK(x.r,x.a);});
+  // 12/16 殿「特別戦(イン飛び)の展示後浮上はなしにしてほしい」：特別戦も前日に選んだレースだけを並べる（展示で浮上は出さない）
+  if(TK){const NW=tokuNow();rows.forEach(x=>{x.pick=tokuOK(x.r,x.a0,NW);x.rise=false;});}
   // 11/30 殿：穴レースの「展示で浮上」はやめる（買わせても回収率は良くならず、100倍以上も平均並み。穴予想（AI）が買う前日の穴レースだけを並べる）
   else rows.forEach(x=>{x.rise=false;});
   const AF=TK?false:tobuA; // 12/3 殿：特別戦は選び方が1号艇A級だけになったので、特別戦の「1号艇A級だけ」ボタンはなくす（穴レースは残す）
@@ -1791,7 +1803,7 @@ function renderTobu(kind='ana'){
       ${TK&&x.anaPick?'<p class="sub">このレースは穴レースにも選ばれています。</p>':''}
     </button>`;};
   const m50=done.filter(x=>x.res.payout>=5000).length;
-  el.innerHTML=TK?`<div style="display:grid;gap:12px">
+  el.innerHTML=TK?`<div style="display:grid;gap:12px">${tokuNowBanner()}
     <div class="panel"><h3>特別戦</h3>
       <p class="sub">${fmtDate(dateSel)}の一般開催（一般戦・G3）のうち、<b>1号艇がA1級（12/5まではA級）で、ほかの5艇にもA級が3艇以上いる番組</b>（レース名は問いません。ドリーム戦・選抜・準優勝戦・優勝戦や、A級を集めた企画レースなど）で、<b>前日（出走表の段階）</b>のAIが「1号艇が1着を逃す確率（負け方の予想）45%以上」と見たレース（${pickAll.length}レース）です。穴レースと同じく前日に決まり、展示が出たら変わったことを書き足します。</p>
       ${done.length?`<p class="sub">今日の結果：${done.length}レース中 50倍以上${m50}レース（${pc(m50/done.length)}）・万舟${man}レース（${pc(man/done.length)}）。</p>`:''}
@@ -1813,6 +1825,7 @@ function renderTobu(kind='ana'){
     ${AF&&!pick.length&&pickAll.length?'<div class="panel"><p class="sub">この日の穴レースに、1号艇がA級のレースはありません。</p></div>':''}${pick.map(card).join('')}
     ${rise.length?`<div class="panel"><h3>展示で浮上（参考）</h3><p class="sub">前日は対象外でしたが、展示後に「1号艇が飛ぶ35%以上」かつ「万舟期待20%以上」になったレースです。11/5〜16の試しでは前日に選んだレースほどは当たっていません。</p></div>${rise.map(card).join('')}`:''}
   </div>`;
+  el.querySelectorAll('[data-toku-now]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();setTokuNow(b.dataset.tokuNow==='1');renderTobu(kind);}));
   el.querySelectorAll('.seg-a button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.a==='1';if(TK){tokuA=v;LS.set('tokuA',v);}else{tobuA=v;LS.set('tobuA',v);}renderTobu(kind);}));
   el.querySelectorAll('.seg:not(.seg-a) button').forEach(b=>b.addEventListener('click',()=>{if(TK){tokuSort=b.dataset.s;LS.set('tokuSort',tokuSort);}else{tobuSort=b.dataset.s;LS.set('tobuSort',tobuSort);}renderTobu(kind);}));
   el.querySelectorAll('.ana-card').forEach(b=>b.addEventListener('click',()=>{const r=races.find(x=>x.id===b.dataset.id);if(!r)return;
@@ -2693,7 +2706,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='220';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='222';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));

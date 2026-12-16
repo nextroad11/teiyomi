@@ -132,7 +132,7 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
   fs.writeFileSync(sentFile, JSON.stringify(sent));
   console.log(`1号艇が飛ぶアラート ${n}件`);
 
-  // ---- 特別戦アラート（11/26 殿）：特別戦ページに載るレース（前日のAIで選んだもの＋展示で浮上したもの）で、
+  // ---- 特別戦アラート（11/26 殿）：特別戦ページに載るレース（前日のAIで選んだもの。12/16 殿の指示で「展示で浮上」はなし）で、
   //      展示とオリジナル展示が入って足スコアが確定したら通知する。オリ展が来ないまま締切5分前になったら、その時点で送る。
   try {
     sent.toku = sent.toku || [];
@@ -148,7 +148,7 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
       if (!b.ori && left > 5 && !process.env.ALERT_TEST) continue;          // 足スコアの確定（オリ展）を待つ
       ctx.__r = r;
       const x = vm.runInContext(`(()=>{let a0=null;try{a0=analyze({...__r,before:null,odds:null});}catch(e){}const a=analyze(__r);if(!a)return null;
-        const pick=!!(a0&&tokuOK(__r,a0)),rise=!pick&&tokuOK(__r,a);if(!pick&&!rise)return null;
+        const pick=!!(a0&&tokuOK(__r,a0)),rise=false;if(!pick)return null; // 12/16 殿「特別戦(イン飛び)の展示後浮上はなしにしてほしい」
         const b1=(__r.boats||[]).find(q=>q.waku===1);if(!b1||!/^A/.test(b1.cls||''))return null; // 12/3 殿：通知は1号艇がA級のときだけ（殿・金城さんとも）
         const ink=a.ink?a.ink.km.slice(0,3).map(q=>q.waku+'号艇の'+q.km):[];
         const ashi=a.boats.filter(q=>q.ashi).sort((p,q)=>p.ashi.rank-q.ashi.rank).slice(0,3).map(q=>q.waku+'号艇'+(q.footGrade?'（足'+q.footGrade+'）':''));
