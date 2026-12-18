@@ -26,6 +26,8 @@ jobs:
           mkdir -p /tmp/plain /tmp/out
           python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
           python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
+          # 足スコアの計算式（12/18 から暗号化）。study の各スクリプトは data/ から読む
+          python scraper/crypt.py decrypt data/enc/data/ashi_conf.json /tmp/plain/ashi_conf.json && cp /tmp/plain/ashi_conf.json data/ashi_conf.json
           if [ -f study/retrain.txt ]; then
             CUT=$(cat study/retrain.txt)
             pip install -q numpy scipy
