@@ -509,74 +509,15 @@ function realOdds(race){const o=race.odds;if(!o||!Array.isArray(o.t)||o.t.length
   const map={};let inv=0;o.t.forEach((v,i)=>{if(v&&v>=1){map[TRI_KEYS[i]]=v;inv+=1/v;}});
   return inv>0?{map,inv,at:o.fetchedAt,final:!!o.final}:null;}
 // 足スコア（場別）2026/11/7版：別チャットで検証した ashi_score.js をそのまま組み込み
-const ASHI_CONFIG = {
-  version: '2026-11-17',
-  // 全場共通の補正（枠番: [一周, まわり足, 直線, 展示] に足す値）
-  corrCommon: {
-    1: [0.40, 0.20, 0, 0.02], 2: [0.30, 0.10, 0, 0.01], 3: [0.20, 0, 0, 0],
-    4: [0.10, -0.05, -0.01, -0.01], 5: [0.05, -0.10, -0.02, -0.02], 6: [0, -0.15, -0.02, -0.02],
-  },
-  // 場専用の補正（6号艇=0基準。レース結果を使わず、枠ごとの計測のくせを打ち消す値）
-  corrVenue: {
-    1:  {1: [0.23, 0.11, 0.05, 0.02], 2: [0.09, 0.07, 0.03, 0.01], 3: [0.05, 0.05, 0.02, 0], 4: [0.02, 0.03, 0.01, 0], 5: [0.02, 0.02, 0.01, 0], 6: [0, 0, 0, 0]},     // 桐生（一周の欄は半周ラップ）
-    2:  {1: [0.40, 0.08, 0.07, 0.05], 2: [0.15, 0.04, 0.03, 0.03], 3: [0.04, 0.02, 0.01, 0.02], 4: [0.01, 0.01, 0, 0.01], 5: [-0.02, 0.01, 0, 0], 6: [0, 0, 0, 0]},     // 戸田
-    4:  {1: [0.41, 0.18, 0.01, 0.01], 2: [0.14, 0.11, 0, 0], 3: [0.05, 0.05, 0, 0], 4: [0.03, 0.03, 0, -0.01], 5: [0, 0.01, 0, -0.01], 6: [0, 0, 0, 0]},              // 平和島
-    6:  {1: [0.48, 0.19, -0.06, 0.02], 2: [0.17, 0.12, -0.04, 0.01], 3: [0.05, 0.07, -0.03, 0], 4: [0.03, 0.04, -0.02, 0], 5: [0.01, 0.02, -0.01, 0], 6: [0, 0, 0, 0]}, // 浜名湖
-    7:  {1: [0.35, 0.29, -0.02, 0.04], 2: [0.10, 0.15, -0.02, 0.01], 3: [0, 0.07, -0.02, 0], 4: [0, 0.02, -0.01, 0], 5: [-0.01, 0, 0, 0], 6: [0, 0, 0, 0]},             // 蒲郡
-    8:  {1: [0.43, 0.08, 0.06, 0.01], 2: [0.16, 0.04, 0.01, 0], 3: [0.05, 0.01, 0, 0], 4: [0.01, 0, 0, 0], 5: [0, -0.02, 0, 0], 6: [0, 0, 0, 0]},   // 常滑
-    9:  {1: [0.46, 0.37, -0.11, 0.01], 2: [0.16, 0.19, -0.05, 0], 3: [0.05, 0.11, -0.04, 0], 4: [0.01, 0.06, -0.02, 0], 5: [0, 0.03, -0.01, -0.01], 6: [0, 0, 0, 0]},   // 津
-    10: {1: [0.44, 0.14, 0.03, 0.01], 2: [0.17, 0.06, 0.01, 0], 3: [0.07, 0.03, 0, 0], 4: [0.05, 0.02, 0.01, 0], 5: [0.03, 0.01, 0.01, 0], 6: [0, 0, 0, 0]},   // 三国
-    12: {1: [0.49, 0.18, 0, 0.02], 2: [0.24, 0.09, 0, 0.01], 3: [0.13, 0.04, 0, 0], 4: [0.07, 0.02, 0, 0], 5: [0.02, 0, 0, 0], 6: [0, 0, 0, 0]},   // 住之江（直線なし）
-    13: {1: [0.45, 0.24, 0, 0.02], 2: [0.15, 0.12, 0, 0], 3: [0.05, 0.06, 0, 0], 4: [0.02, 0.04, 0, 0], 5: [0, 0.01, 0, 0], 6: [0, 0, 0, 0]},   // 尼崎（直線なし）
-    11: {1: [0.38, 0.35, -0.12, 0.03], 2: [0.10, 0.19, -0.09, 0.02], 3: [0.03, 0.11, -0.06, 0.01], 4: [0, 0.05, -0.04, 0], 5: [-0.03, 0.02, -0.01, 0], 6: [0, 0, 0, 0]}, // びわこ
-    14: {1: [0.35, 0.07, 0.12, 0.05], 2: [0.10, 0.05, 0.04, 0.01], 3: [0.01, 0.03, 0.01, 0], 4: [-0.01, 0.02, 0, 0.01], 5: [-0.04, 0.01, 0, 0], 6: [0, 0, 0, 0]},   // 鳴門
-    15: {1: [0.35, 0.09, 0.14, 0.03], 2: [0.09, 0.08, 0.10, 0.01], 3: [0.01, 0.05, 0.09, 0.01], 4: [-0.02, 0.04, 0.08, 0], 5: [-0.02, 0.03, 0.07, 0], 6: [0, 0, 0, 0]},   // 丸亀
-    16: {1: [0.39, -0.03, 0.12, 0.04], 2: [0.14, -0.01, 0.04, 0.03], 3: [0.03, -0.01, 0.02, 0.02], 4: [0.03, 0, 0.01, 0.01], 5: [0, -0.01, 0.01, 0.01], 6: [0, 0, 0, 0]},   // 児島
-    18: {1: [0.44, 0.19, 0, 0.02], 2: [0.20, 0.09, 0, 0.01], 3: [0.06, 0.04, 0, 0], 4: [0.04, 0.03, 0, 0], 5: [0, 0.01, 0, 0], 6: [0, 0, 0, 0]},   // 徳山（直線なし）
-    17: {1: [0.31, 0, 0.04, 0.01], 2: [0.11, 0.01, 0.01, 0], 3: [0.03, 0, 0.01, 0], 4: [0.02, 0, 0.01, 0], 5: [0.02, 0.01, 0, 0], 6: [0, 0, 0, 0]},   // 宮島（旧モーターで推定）
-    20: {1: [0.50, 0.15, 0.02, 0.01], 2: [0.23, 0.07, 0, 0], 3: [0.10, 0.02, 0, 0], 4: [0.06, 0.01, 0, 0], 5: [0, 0, 0, 0], 6: [0, 0, 0, 0]},   // 若松
-    21: {1: [0.51, 0.23, 0.02, 0.01], 2: [0.21, 0.10, 0, 0], 3: [0.09, 0.06, -0.01, 0], 4: [0.07, 0.03, -0.01, 0], 5: [0.01, 0.02, -0.01, 0], 6: [0, 0, 0, 0]},   // 芦屋
-    22: {1: [0.76, 0.16, 0.01, 0.02], 2: [0.45, 0.11, 0, 0.01], 3: [0.29, 0.06, 0, 0.01], 4: [0.17, 0.03, 0, 0], 5: [0.05, 0.02, 0, 0], 6: [0, 0, 0, 0]},   // 福岡
-    23: {1: [0.39, 0.28, -0.03, 0.02], 2: [0.16, 0.15, -0.02, 0.01], 3: [0.05, 0.07, -0.02, 0], 4: [0.04, 0.05, -0.01, -0.01], 5: [0.02, 0.02, 0, 0], 6: [0, 0, 0, 0]},   // 唐津（旧モーターで推定）
-    24: {1: [0.30, 0.06, 0.03, 0.01], 2: [0.10, 0.02, 0, 0], 3: [0.04, 0.02, -0.01, 0], 4: [0.02, 0.02, -0.01, -0.01], 5: [0.02, 0.01, 0, 0], 6: [0, 0, 0, 0]},          // 大村
-  },
-  // オリ展に直線タイムがない場（一周・まわり足・展示の3項目で検証済み）
-  noStraight: [12, 13, 18],
-  // 重み [一周, まわり足, 直線, 展示]
-  defaultWeights: [1, 0.5, 0.5, 1],   // 戸田新式（未検証の場）
-  weights: {
-    1:  [1, 2 / 3, 1, 2 / 3], // 桐生   多摩川式＋桐生補正（一周の欄は半周ラップ）
-    2:  [1, 0.5, 0.5, 1],     // 戸田   戸田新式＋戸田補正
-    4:  [1, 0.5, 0.5, 1],     // 平和島 戸田新式＋平和島補正
-    5:  [1, 2 / 3, 1, 2 / 3], // 多摩川 多摩川式＋共通補正
-    6:  [1, 0.5, 0.5, 1],     // 浜名湖 戸田新式＋浜名湖補正
-    7:  [1, 0, 0, 1],         // 蒲郡   蒲郡式＋蒲郡補正
-    8:  [1, 0.5, 0.5, 1],     // 常滑   戸田新式＋常滑補正（前モーター期間を含む1,495R。現モーターが貯まったら見直し）
-    9:  [1, 0.5, 0.5, 1],     // 津     戸田新式＋津補正（1,569R）
-    10: [1, 0.5, 0.5, 1],     // 三国   戸田新式＋三国補正
-    11: [1, 0.5, 0.5, 1],     // びわこ 戸田新式＋びわこ補正
-    12: [1, 0.5, 0, 1],       // 住之江 戸田新式（直線タイムなし）＋住之江補正（1,344R）
-    13: [1, 0.5, 0, 1],       // 尼崎   戸田新式（直線タイムなし）＋尼崎補正（1,494R）
-    14: [1, 0.5, 0.5, 1],     // 鳴門   戸田新式＋鳴門補正
-    15: [1, 0.5, 0.5, 1],     // 丸亀   戸田新式＋丸亀補正（348Rでの暫定）
-    16: [1, 2 / 3, 1, 2 / 3], // 児島   多摩川式＋児島補正
-    17: [1, 0.5, 0.5, 1],     // 宮島   戸田新式＋宮島補正（旧モーター1,218Rで作成、新モーター133Rで照合 sep 20.1）
-    18: [1, 0.5, 0, 1],       // 徳山   戸田新式（直線タイムなし）＋徳山補正（1,337R）
-    19: [1, 0, 0, 0.25],      // 下関   下関式＋共通補正
-    20: [1, 0.5, 0.5, 1],     // 若松   戸田新式＋若松補正（1,483R）
-    21: [1, 0.5, 0.5, 1],     // 芦屋   戸田新式＋芦屋補正（492Rでの暫定）
-    22: [1, 0.5, 0.5, 1],     // 福岡   戸田新式＋福岡補正（564Rでの暫定）
-    23: [1, 0.5, 0.5, 1],     // 唐津   戸田新式＋唐津補正（旧モーター1,122Rで作成、新モーター263Rで照合 sep 11.3）
-    24: [1, 0, 1, 1],         // 大村   大村式＋大村補正
-  },
-  // 検証済みの場の判別力（sep＝同じ進入コースで足スコア上位3艇と下位3艇の3連対率の差、ポイント）
-  // 信頼度の表示などに使う。未検証の場は null
-  sep: {1: 13.1, 2: 14.8, 4: 16.3, 5: 18.2, 6: 16.0, 7: 18.7, 8: 16.6, 9: 17.0, 10: 12.6, 11: 14.0, 12: 12.2, 13: 16.0, 14: 11.5, 15: 13.7, 16: 13.8, 17: 12.8, 18: 16.7, 19: 15.0, 20: 15.7, 21: 14.1, 22: 20.0, 23: 14.4, 24: 14.7},
-  // 式の切り替え。from の日のレースから使う（それより前の日は前の式のまま。過去の表示・記録を書き換えない）
-  changes: [
-    {from: '20261219', weights: {2: [1, 2 / 3, 0, 2 / 3], 14: [0.75, 1, 0.5, 1]}, sep: {2: 17.4, 14: 14.5}},  // 戸田（12/1決定）・鳴門（12/3決定）。12/18 殿の指示で本番へ
-  ],
-};
+// 計算式（重み・補正値）は合言葉で暗号化して data ブランチの enc/data/ashi_conf.json に置き、開いてから使う（12/18 殿の指示）
+const ASHI_CONFIG = {version: null, corrCommon: null, corrVenue: {}, noStraight: [], defaultWeights: null, weights: {}, sep: {}, changes: []};
+const ashiReady = () => !!(ASHI_CONFIG.corrCommon && ASHI_CONFIG.defaultWeights);
+function setAshi(c) {
+  if (!c || !c.corrCommon || !c.defaultWeights || !c.weights || !c.corrVenue || !c.sep || !c.noStraight) throw new Error('足スコアの設定が不正');
+  for (const k of ['corrVenue', 'weights', 'sep']) { for (const x of Object.keys(ASHI_CONFIG[k])) delete ASHI_CONFIG[k][x]; Object.assign(ASHI_CONFIG[k], c[k]); }
+  for (const k of ['version', 'corrCommon', 'noStraight', 'defaultWeights']) ASHI_CONFIG[k] = c[k];
+  ASHI_CONFIG.changes = c.changes || [];  // 式の切り替え（from の日のレースから使う）
+}
 // その日に使う重み・判別力。day は YYYYMMDD（分からないときは最新）
 const ashiAt = (key, jcd, day) => { let v = ASHI_CONFIG[key][jcd]; for (const c of ASHI_CONFIG.changes || []) if ((!day || String(day) >= c.from) && c[key] && c[key][jcd] != null) v = c[key][jcd]; return v; };
 const ashiDay = race => { const m = /^\d{8}/.exec(String((race && race.id) || '')); return m ? m[0] : null; };
@@ -619,7 +560,7 @@ function ashiScore(jcd, boats, day) {
  */
 function ashiFromRace(race) {
   const bf = race && race.before;
-  if (!bf || !bf.boats) return null;
+  if (!ashiReady() || !bf || !bf.boats) return null;
   const ori = bf.ori && bf.ori.items ? bf.ori : null;
   const idx = {};
   const notes = [];
@@ -654,8 +595,9 @@ function ashiFromRace(race) {
 
 // アプリ用: 手で入れ直した展示タイムも使う（項目の読み替えは ashiFromRace と同じ）
 const ASHI_W=ASHI_CONFIG.weights;
-const ashiCorr=jcd=>ASHI_CONFIG.corrVenue[Number(jcd)]||ASHI_CONFIG.corrCommon;
-function ashiFor(race,exT,B){const o=race.before&&race.before.ori&&race.before.ori.items?race.before.ori:null;const idx={},notes=[];
+const ASHI_ZERO={1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0],4:[0,0,0,0],5:[0,0,0,0],6:[0,0,0,0]};
+const ashiCorr=jcd=>ASHI_CONFIG.corrVenue[Number(jcd)]||ASHI_CONFIG.corrCommon||ASHI_ZERO;
+function ashiFor(race,exT,B){if(!ashiReady())return null;const o=race.before&&race.before.ori&&race.before.ori.items?race.before.ori:null;const idx={},notes=[];
   if(o)o.items.forEach((nm,j)=>{if(nm==='一周')idx.lap=j;else if(nm==='半周ラップ'){idx.lap=j;if(Number(race.jcd)!==1)notes.push('一周の代わりに半周ラップを使用（未検証）');}else if(nm==='まわり足')idx.turn=j;else if(nm==='直線')idx.straight=j;});
   if(!o)notes.push('オリジナル展示なし（展示タイムのみ）');else if(idx.straight==null&&!ASHI_CONFIG.noStraight.includes(Number(race.jcd)))notes.push('直線の計測なし');
   const g=(w,k)=>{if(idx[k]==null)return null;const v=(o.boats[w]||o.boats[String(w)]||[])[idx[k]];return v==null?null:Number(v);};
@@ -2713,7 +2655,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='223';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='224';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
@@ -3112,6 +3054,16 @@ async function loadStats(at){
   if(at&&st&&st.updated===at)idb.set('stats',{at,box});
   return st;
 }
+// 足スコアの設定。読めないときは、前に読めた分（端末に鍵つきのまま保存）を使う。それも無ければ足スコアを出さず、画面に知らせる
+async function loadAshi(){
+  try{
+    if(PLAIN)setAshi(await fetchJSON('ashi_conf.json'));
+    else{const box=await fetchJSON('enc/data/ashi_conf.json');setAshi(await openBox(box));idb.set('ashi',box);}
+  }catch(_){if(!ashiReady()&&!PLAIN){try{const b=await idb.get('ashi');if(b)setAshi(await openBox(b));}catch(_){}}}
+  let w=document.getElementById('ashiwarn');
+  if(!ashiReady()){if(!w){w=document.createElement('div');w.id='ashiwarn';w.setAttribute('role','alert');w.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;padding:10px 14px;background:#b3261e;color:#fff;font-size:14px';w.textContent='足スコアの設定を読めないため、足評価を出していません。通信を確かめて開き直してください。';document.body.appendChild(w);}}
+  else if(w&&w.remove)w.remove();
+}
 async function unlock(){
   try{const r=await fetch(DATA_BASE+'enc/model.json?t='+Date.now(),{cache:'no-store'});if(r.status===404){PLAIN=true;return;}if(r.ok)MODEL_BOX=await r.json();}catch(_){}
   try{const raw=LS.get('k',null);if(raw){const k=await crypto.subtle.importKey('raw',ub64(raw),{name:'AES-GCM'},true,['decrypt']);await (MODEL_BOX?openBox(MODEL_BOX,k):fetchEnc('model.json',k));DKEY=k;return;}}catch(_){}
@@ -3126,14 +3078,16 @@ async function unlock(){
   let m=null;
   try{m=MODEL_BOX&&!PLAIN?await openBox(MODEL_BOX):await fetchEnc('model.json');}catch(_){}
   if(m)MODEL={...MODEL,...m,weights:{...MODEL.weights,...(m.weights||{})},market:{...MODEL.market,...(m.market||{}),cls:{...MODEL.market.cls,...((m.market||{}).cls||{})}},ana:{...MODEL.ana,...(m.ana||{})}};
-  // 成績・学習結果・日付一覧は同時に読む
+  // 成績・学習結果・日付一覧は同時に読む（足スコアの設定が先にそろってから STATS を入れる。STATS を待つ仕組みが設定なしで動き出さないように）
+  const ashiP=loadAshi().catch(()=>{});
   await Promise.all([
     fetchEnc('report.json').then(x=>{REPORT=x;}).catch(()=>{}),
-    loadStats(m&&m.trainedAt).then(x=>{STATS=x;}).catch(()=>{}),
+    loadStats(m&&m.trainedAt).then(async x=>{await ashiP;STATS=x;}).catch(()=>{}),
     loadIndex().catch(()=>{}),
+    ashiP,
   ]);
   await loadDay();
-  setInterval(async()=>{if(document.hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const keep=raceId;await loadDay();raceId=keep;renderChips();},30000);
+  setInterval(async()=>{if(document.hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const keep=raceId;if(!ashiReady())await loadAshi();await loadDay();raceId=keep;renderChips();},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadDay();});
 })();
 </script>

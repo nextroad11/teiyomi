@@ -49,7 +49,7 @@ function fakeFetch(url) {
   const name = u.includes('/data/') ? u.split('/data/')[1] : u.split('/').pop();
   let file = null;
   if (name.startsWith('enc/')) file = null;                                   // 平文で渡すので鍵つきは「無い」ことにする
-  else if (['model.json', 'stats.json', 'report.json'].includes(name)) file = path.join(plainDir, name);
+  else if (['model.json', 'stats.json', 'report.json', 'ashi_conf.json'].includes(name)) file = path.join(plainDir, name);
   else file = path.join(dataDir, name);
   if (!file || !fs.existsSync(file)) return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
   const body = fs.readFileSync(file, 'utf8');
@@ -90,11 +90,12 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
 (async () => {
   // 起動処理（学習結果の読み込み）が終わるのを待つ
   for (let i = 0; i < 50; i++) {
-    const ready = vm.runInContext('typeof MODEL!=="undefined"&&typeof STATS!=="undefined"&&STATS!==null', ctx);
+    const ready = vm.runInContext('typeof MODEL!=="undefined"&&typeof STATS!=="undefined"&&STATS!==null&&ashiReady()', ctx);
     if (ready) break;
     await new Promise(r => setTimeout(r, 100));
   }
   if (!vm.runInContext('STATS!==null', ctx)) { console.log('学習結果が読めません'); process.exit(0); }
+  if (!vm.runInContext('ashiReady()', ctx)) { console.log('足スコアの設定が読めません'); process.exit(1); }
   const dayFile = path.join(dataDir, today + '.json');
   if (!fs.existsSync(dayFile)) { console.log('今日のデータなし'); return; }
   const races = readJSON(dayFile).races || [];
