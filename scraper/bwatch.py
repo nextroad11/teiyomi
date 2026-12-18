@@ -52,6 +52,18 @@ CORR_VENUE = {
 }
 W_DEFAULT = [1, 0.5, 0.5, 1]
 W_VENUE = {1: [1, 2/3, 1, 2/3], 5: [1, 2/3, 1, 2/3], 7: [1, 0, 0, 1], 12: [1, 0.5, 0, 1], 13: [1, 0.5, 0, 1], 16: [1, 2/3, 1, 2/3], 18: [1, 0.5, 0, 1], 19: [1, 0, 0, 0.25], 24: [1, 0, 1, 1]}
+# 式の切り替え（その日の開催から使う。docs/index.html の ASHI_CONFIG.changes と同じ）
+W_CHANGES = [('20261219', {2: [1, 2/3, 0, 2/3], 14: [0.75, 1, 0.5, 1]})]
+
+
+def w_of(jcd: int, day: str) -> list:
+    w = W_VENUE.get(jcd, W_DEFAULT)
+    for start, ch in W_CHANGES:
+        if day >= start and jcd in ch:
+            w = ch[jcd]
+    return w
+
+
 ITEMS = ['一周', 'まわり足', '直線', '展示']
 
 # 場ごとの「足の評価の効き目」（検証期間の改善度。11/14 のバックテスト 3日目以降・後半17,192R）
@@ -164,9 +176,9 @@ def meeting_days(root: str, d: str, jcd: int, players: set) -> list[str]:
     return days[::-1]
 
 
-def rating(jcd: int, races_items: list[dict]) -> tuple[dict, dict, dict]:
+def rating(jcd: int, races_items: list[dict], day: str) -> tuple[dict, dict, dict]:
     """x = レース効果 + 選手効果 を項目ごとに解き、場の重みで合計。返り値: (合計, 項目ごとのz, 計測レース数)"""
-    w = W_VENUE.get(jcd, W_DEFAULT)
+    w = w_of(jcd, day)
     players = sorted({p for ri in races_items for p in ri})
     tot = {p: 0.0 for p in players}
     per = {p: [None] * 4 for p in players}
@@ -236,7 +248,7 @@ def build(root: str, d: str) -> dict:
                     if v is not None and 0 <= v <= 0.6:   # 今節の本番ST（前日まで）と、6艇中で何番目に早かったか
                         e['st'].append(v)
                         e['rk'].append(1 + sum(1 for x in sts if x < v))
-        tot, per, cnt = rating(jcd, its)
+        tot, per, cnt = rating(jcd, its, d)
         ranked = sorted([p for p in tot if cnt.get(p)], key=lambda p: -tot[p])
         N = len(ranked)
         rel = reliab(jcd)

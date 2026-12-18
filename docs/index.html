@@ -572,7 +572,14 @@ const ASHI_CONFIG = {
   // 検証済みの場の判別力（sep＝同じ進入コースで足スコア上位3艇と下位3艇の3連対率の差、ポイント）
   // 信頼度の表示などに使う。未検証の場は null
   sep: {1: 13.1, 2: 14.8, 4: 16.3, 5: 18.2, 6: 16.0, 7: 18.7, 8: 16.6, 9: 17.0, 10: 12.6, 11: 14.0, 12: 12.2, 13: 16.0, 14: 11.5, 15: 13.7, 16: 13.8, 17: 12.8, 18: 16.7, 19: 15.0, 20: 15.7, 21: 14.1, 22: 20.0, 23: 14.4, 24: 14.7},
+  // 式の切り替え。from の日のレースから使う（それより前の日は前の式のまま。過去の表示・記録を書き換えない）
+  changes: [
+    {from: '20261219', weights: {2: [1, 2 / 3, 0, 2 / 3], 14: [0.75, 1, 0.5, 1]}, sep: {2: 17.4, 14: 14.5}},  // 戸田（12/1決定）・鳴門（12/3決定）。12/18 殿の指示で本番へ
+  ],
 };
+// その日に使う重み・判別力。day は YYYYMMDD（分からないときは最新）
+const ashiAt = (key, jcd, day) => { let v = ASHI_CONFIG[key][jcd]; for (const c of ASHI_CONFIG.changes || []) if ((!day || String(day) >= c.from) && c[key] && c[key][jcd] != null) v = c[key][jcd]; return v; };
+const ashiDay = race => { const m = /^\d{8}/.exec(String((race && race.id) || '')); return m ? m[0] : null; };
 
 const ASHI_ITEMS = ['lap', 'turn', 'straight', 'ex'];  // 一周, まわり足, 直線, 展示
 
@@ -582,9 +589,9 @@ const ASHI_ITEMS = ['lap', 'turn', 'straight', 'ex'];  // 一周, まわり足, 
  * @param {Array<{waku:number, lap?:number|null, turn?:number|null, straight?:number|null, ex:number}>} boats
  * @returns {Array<{waku, score, rank, z:number[]}>} 入力と同じ並び
  */
-function ashiScore(jcd, boats) {
+function ashiScore(jcd, boats, day) {
   const code = Number(jcd);
-  const w = ASHI_CONFIG.weights[code] || ASHI_CONFIG.defaultWeights;
+  const w = ashiAt('weights', code, day) || ASHI_CONFIG.defaultWeights;
   const corr = ASHI_CONFIG.corrVenue[code] || ASHI_CONFIG.corrCommon;
   const z = boats.map(() => [0, 0, 0, 0]);
   ASHI_ITEMS.forEach((k, j) => {
@@ -635,10 +642,10 @@ function ashiFromRace(race) {
   if (boats.length < 2) return null;
   const jcd = Number(race.jcd);
   const res = {};
-  ashiScore(jcd, boats).forEach(o => { res[o.waku] = {score: o.score, rank: o.rank, z: o.z}; });
+  ashiScore(jcd, boats, ashiDay(race)).forEach(o => { res[o.waku] = {score: o.score, rank: o.rank, z: o.z}; });
   const verified = ASHI_CONFIG.weights[jcd] != null;
   return {
-    jcd, verified, sep: ASHI_CONFIG.sep[jcd] ?? null,
+    jcd, verified, sep: ashiAt('sep', jcd, ashiDay(race)) ?? null,
     items: ASHI_ITEMS.filter(k => boats.some(b => b[k] != null)),
     note: (verified ? '' : '未検証の場（戸田新式＋共通補正）') + (notes.length ? (verified ? '' : '・') + notes.join('・') : ''),
     boats: res,
@@ -646,14 +653,14 @@ function ashiFromRace(race) {
 }
 
 // アプリ用: 手で入れ直した展示タイムも使う（項目の読み替えは ashiFromRace と同じ）
-const ASHI_SEP=ASHI_CONFIG.sep, ASHI_W=ASHI_CONFIG.weights;
+const ASHI_W=ASHI_CONFIG.weights;
 const ashiCorr=jcd=>ASHI_CONFIG.corrVenue[Number(jcd)]||ASHI_CONFIG.corrCommon;
 function ashiFor(race,exT,B){const o=race.before&&race.before.ori&&race.before.ori.items?race.before.ori:null;const idx={},notes=[];
   if(o)o.items.forEach((nm,j)=>{if(nm==='一周')idx.lap=j;else if(nm==='半周ラップ'){idx.lap=j;if(Number(race.jcd)!==1)notes.push('一周の代わりに半周ラップを使用（未検証）');}else if(nm==='まわり足')idx.turn=j;else if(nm==='直線')idx.straight=j;});
   if(!o)notes.push('オリジナル展示なし（展示タイムのみ）');else if(idx.straight==null&&!ASHI_CONFIG.noStraight.includes(Number(race.jcd)))notes.push('直線の計測なし');
   const g=(w,k)=>{if(idx[k]==null)return null;const v=(o.boats[w]||o.boats[String(w)]||[])[idx[k]];return v==null?null:Number(v);};
   const bs=B.map((b,i)=>({waku:b.waku,lap:g(b.waku,'lap'),turn:g(b.waku,'turn'),straight:g(b.waku,'straight'),ex:exT[i]})).filter(b=>b.ex!=null);
-  if(bs.length<2)return null;const out=ashiScore(race.jcd,bs);out.notes=notes;return out;}
+  if(bs.length<2)return null;const out=ashiScore(race.jcd,bs,ashiDay(race));out.notes=notes;return out;}
 
 const MAN_CAL=0.61, MAN_AVG=0.134;
 // 本線の当たる期待度（本線の的中確率から。418Rで予測と実際がほぼ一致していることを確認済み）
@@ -1317,7 +1324,7 @@ function analyze(race,exOverride){
   const one={win:b1?b1.pWin:0,in2:p1in2,in3:1-tobu,tobu,course:b1?b1.course:1};
   const ink=inkmOf(boats);
   const cal=calOf(combos);
-  return {cal,boats,combos,honsen,ana,form,cover:cum,top,topWin,real,manP,one,ink,ashi:AS?{kind:ASHI_W[Number(race.jcd)]?'場別':'既定',sep:ASHI_SEP[Number(race.jcd)]??null,venueCorr:!!ASHI_CONFIG.corrVenue[Number(race.jcd)],notes:AS.notes||[]}:null,level:topWin>=0.6?'kata':topWin>=0.42?'futsu':'are',hasEx:exMean!=null};
+  return {cal,boats,combos,honsen,ana,form,cover:cum,top,topWin,real,manP,one,ink,ashi:AS?{kind:ASHI_W[Number(race.jcd)]?'場別':'既定',sep:ashiAt('sep',Number(race.jcd),ashiDay(race))??null,venueCorr:!!ASHI_CONFIG.corrVenue[Number(race.jcd)],notes:AS.notes||[]}:null,level:topWin>=0.6?'kata':topWin>=0.42?'futsu':'are',hasEx:exMean!=null};
 }
 const LEVEL={kata:['堅い','var(--good)'],futsu:['本命寄り','var(--accent)'],are:['波乱含み','var(--ana)']};
 
@@ -2706,7 +2713,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='222';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='223';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
