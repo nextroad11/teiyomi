@@ -1,0 +1,45 @@
+name: 計算式の封の確認（足スコア）
+on:
+  push:
+    branches: [ashi-verify]
+permissions:
+  contents: read
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: main, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: ashi-conf-enc, path: new, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: data, path: data, persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r main/scraper/requirements.txt
+      - name: 確かめる（合否と件数だけ出す）
+        env:
+          APP_PASS: ${{ secrets.APP_PASS }}
+          NTFY_TOPIC: none
+        run: |
+          mkdir -p /tmp/plain
+          for f in model stats; do python new/scraper/crypt.py decrypt data/enc/$f.json /tmp/plain/$f.json; done
+          python new/scraper/crypt.py decrypt data/enc/data/ashi_conf.json /tmp/plain/ashi_conf.json && echo "RESULT open=ok"
+          node - <<'JS'
+          const fs=require('fs');const s=fs.readFileSync('main/docs/index.html','utf8');const k='const ASHI_CONFIG = {',i=s.indexOf(k),j=s.indexOf('\n};\n',i)+2;
+          const a=eval('('+s.slice(i+k.length-1,j)+')');const st=o=>JSON.stringify(o,(q,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+          console.log('RESULT same_as_main='+(st(a)===st(JSON.parse(fs.readFileSync('/tmp/plain/ashi_conf.json')))));
+          JS
+          D=$(TZ=Asia/Tokyo date +%Y%m%d)
+          python main/scraper/bwatch.py data $D /tmp/o.json >/dev/null 2>&1; echo "RESULT bwatch_old_rc=$?"
+          python new/scraper/bwatch.py data $D /tmp/n.json >/dev/null 2>&1; echo "RESULT bwatch_new_rc=$?"
+          python -c "
+          import json
+          a,b=[json.load(open(x)) for x in('/tmp/o.json','/tmp/n.json')];a.pop('made');b.pop('made');print('RESULT bwatch_same='+str(a==b)+' venues='+str(len(b['venues'])))"
+          for w in main new; do node $w/scraper/monitor.js data /tmp/plain /tmp/m_$w.json >/dev/null 2>&1; echo "RESULT monitor_${w}_rc=$?"; done
+          python -c "
+          import json
+          a,b=[json.load(open(x)) for x in('/tmp/m_main.json','/tmp/m_new.json')]
+          d=[k for k in a if a[k]!=b.get(k)];print('RESULT monitor_diff_keys='+str(d))
+          print('RESULT render_err', [x.get('renderErr', (x.get('render') or {}).get('err') if isinstance(x.get('render'),dict) else None) for x in(a,b)])"
