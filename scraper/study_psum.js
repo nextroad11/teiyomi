@@ -81,10 +81,10 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
   for (const d of dates) {
     const f = path.join(dataDir, d + '.json');
     if (!fs.existsSync(f)) { console.log(d, 'データなし'); continue; }
-    ctx.__races = readJSON(f).races || []; ctx.__d = d;
+    ctx.__races = readJSON(f).races || []; ctx.__d = d; ctx.__nores = fs.existsSync('study/nores.txt');
     await vm.runInContext('(async()=>{dateSel=__d;races=__races;ODDS={date:null,races:{}};await loadOdds(true);})()', ctx);
     const rows = vm.runInContext(`(()=>{const ana=anaPickIds();const out=[];
-      for(const r of races){if(r.cancel||r.lateCard)continue;const res=r.result;if(!res||!res.order||!res.payout)continue;
+      for(const r of races){if(r.cancel||r.lateCard)continue;const res=r.result;if(!res||(!__nores&&(!res.order||!res.payout)))continue;
         let a0=null,a=null;try{a0=analyze({...r,before:null,odds:null});}catch(e){}try{a=analyze(r);}catch(e){}
         if(!a||!a.combos)continue;const isAna=ana.has(r.id);let isToku=false;try{isToku=!!a0&&tokuOK(r,a0);}catch(e){}
         let tb=false;try{tb=r.jcd!==3&&['ippan','G3','G3b'].includes(r.grade)&&!bigGradeDay(r)&&tokuLineup(r);}catch(e){}const lose0=a0&&a0.ink?a0.ink.lose:null;const isTB=tb;
