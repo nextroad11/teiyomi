@@ -53,6 +53,7 @@ jobs:
           # 8時台の回は作り直す（朝7時に前日の結果の決まり手・STを読み直したあとなので、今節STがそろう）
           if [ -f "data/enc/bwatch/$D.json" ] && [ "${{ inputs.force }}" != "true" ] && [ "$(TZ=Asia/Tokyo date +%H)" != "08" ]; then echo "作成済み"; exit 0; fi
           mkdir -p /tmp/plain
+          python scraper/crypt.py decrypt data/enc/data/ashi_conf.json /tmp/plain/ashi_conf.json
           python scraper/bwatch.py data "$D" /tmp/plain/bwatch.json
           python scraper/crypt.py encrypt /tmp/plain/bwatch.json "data/enc/bwatch/$D.json"
           cd data

@@ -33,5 +33,6 @@ jobs:
           mkdir -p /tmp/plain
           python scraper/crypt.py decrypt data/enc/model.json /tmp/plain/model.json
           python scraper/crypt.py decrypt data/enc/stats.json /tmp/plain/stats.json
+          python scraper/crypt.py decrypt data/enc/data/ashi_conf.json /tmp/plain/ashi_conf.json
           node scraper/monitor.js data /tmp/plain /tmp/monitor.json
           rm -rf /tmp/plain

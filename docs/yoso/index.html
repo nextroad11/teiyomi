@@ -84,7 +84,7 @@ async function waitEngine(){
     try{
       const d=eng.contentDocument, lock=d&&d.querySelector('#lock');
       if(lock&&!lock.hidden){$('#lockbox').classList.add('on');$('#out').innerHTML='';}
-      if(E('typeof STATS!=="undefined"&&STATS!==null&&typeof dates!=="undefined"&&dates.length>0&&typeof formsOf==="function"'))return true;
+      if(E('typeof STATS!=="undefined"&&STATS!==null&&ashiReady()&&typeof dates!=="undefined"&&dates.length>0&&typeof formsOf==="function"'))return true;
     }catch(_){}
     await sleep(250);
   }
