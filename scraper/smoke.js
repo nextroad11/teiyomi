@@ -98,6 +98,16 @@ vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
       const res = (c.match(/結果 ([0-9-]+) /) || [])[1] || null;
       out.push({ d, id, res, ana: m ? m[1] : null, firstRenderHasLine: n1 > 0, renders: CAP.length });
     }
+    // 診断：カードの判定（renderTobu と同じ x.a）と、study と同じ判定（analyze(r)）の両方の理由
+    ctx.__ids = JSON.stringify(cards.map(c => (c.match(/data-id="([^"]+)"/) || [])[1]));
+    const diag = vm.runInContext(`(()=>{const ids=new Set(JSON.parse(__ids));const P=anaPickIds();const o=[];
+      for(const r of races){const inCard=ids.has(r.id),inPick=P.has(r.id);if(!inCard&&!inPick)continue;
+        const hasEx=!!(r.before&&r.before.complete);let a=null;try{a=analyze(r);}catch(e){}
+        for(const k in AIANA_CACHE)delete AIANA_CACHE[k];let X=null;try{X=a?aiAnaForm(r,a):null;}catch(e){X={err:String(e)};}
+        let tk=null;try{let a0=analyze({...r,before:null,odds:null});tk=tokuOK(r,a0);}catch(e){tk=String(e);}
+        o.push({id:r.id,inCard,inPick,hasEx,toku:tk,X:X?{skip:X.skip||null,wait:!!X.wait,buy:!!X.buy,err:X.err||null}:null});}
+      return JSON.stringify(o);})()`, ctx);
+    out.push({ d, diag: JSON.parse(diag) });
     console.log(d, 'カード', cards.length, '描画', CAP.length, '回');
   }
   console.log('エラー', err);
