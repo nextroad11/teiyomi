@@ -1749,7 +1749,14 @@ function renderTobu(kind='ana'){
         ${((x.a0&&x.a0.ink)||(x.a&&x.a.ink))?`<span class="brk"></span><span class="tag">1着を逃す（負け方の予想） ${x.a0&&x.a0.ink?pc(x.a0.ink.lose):'-'}${x.a&&x.a.ink?'→'+pc(x.a.ink.lose):''}</span>`:''}
        </span>
         ${done?`<span class="ana-res ${res.payout>=10000?'man':''}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}
-        ${done&&x.anaPick&&ODDS.date===dateSel?(()=>{const REC=String(r.id).slice(0,8)>=ANA_REC_ONLY_FROM,lb=`穴予想（AI）${REC?'・記録用':''}`;
+        ${TK&&done&&x.pick&&ODDS.date===dateSel?(()=>{let F=null;try{F=personForms('kin',A(r),r);}catch(_){}const lb='特別戦予想';
+          // 12/20 殿「特別戦も同じようにやって」：特別戦のカードの結果の下に、特別戦予想の的中・外れと金額
+          if(r.lateCard)return `<span class="ana-res2">${lb}：見送り（出走表が締切のあとに入ったレース）</span>`;
+          if(!F||F.wait)return `<span class="ana-res2">${lb}：見送り（オッズがそろわなかった）</span>`;
+          if(!F.a)return `<span class="ana-res2">${lb}：見送り</span>`;
+          const S=F.a.S,g=F.a.keys.includes(res.order)?Math.round(S.st[res.order]*res.payout/100):0;
+          return `<span class="ana-res2 ${g?'hit':''}">${lb}：${g?`的中 ${S.tot.toLocaleString()}円→${g.toLocaleString()}円`:`外れ ${S.tot.toLocaleString()}円→0円`}</span>`;})():''}
+        ${!TK&&done&&x.anaPick&&ODDS.date===dateSel?(()=>{const REC=String(r.id).slice(0,8)>=ANA_REC_ONLY_FROM,lb=`穴予想（AI）${REC?'・記録用':''}`;
           if(r.lateCard)return `<span class="ana-res2">${lb}：見送り（出走表が締切のあとに入ったレース）</span>`;
           if(!BX||BX.wait)return `<span class="ana-res2">${lb}：見送り（展示の情報がそろわなかった）</span>`;
           if(BX.skip)return `<span class="ana-res2">${lb}：見送り</span>`;
@@ -1766,6 +1773,7 @@ function renderTobu(kind='ana'){
     <div class="panel"><h3>特別戦</h3>
       <p class="sub">${fmtDate(dateSel)}の一般開催（一般戦・G3）のうち、<b>1号艇がA1級（12/5まではA級）で、ほかの5艇にもA級が3艇以上いる番組</b>（レース名は問いません。ドリーム戦・選抜・準優勝戦・優勝戦や、A級を集めた企画レースなど）で、<b>前日（出走表の段階）</b>のAIが「1号艇が1着を逃す確率（負け方の予想）45%以上」と見たレース（${pickAll.length}レース）です。穴レースと同じく前日に決まり、展示が出たら変わったことを書き足します。</p>
       ${done.length?`<p class="sub">今日の結果：${done.length}レース中 50倍以上${m50}レース（${pc(m50/done.length)}）・万舟${man}レース（${pc(man/done.length)}）。</p>`:''}
+      ${done.length&&dateSel<todayJST()?'<p class="sub">各レースの「特別戦予想」の結果は、今の学習で判定し直したものです。前の日は、その日の夜の記録（23:15の報告）と違うことがあります。</p>':''}
       ${rise.length?`<p class="rise-note"><b>⬆ 展示で浮上 ${rise.length}レース</b>：${rise.map(x=>`${esc(x.r.venue||VENUES[x.r.jcd])} ${x.r.rno}R（${esc(x.r.cancel||x.r.deadline||'')}）`).join('・')}<br><span class="sub">前日は条件に届かず、展示後のAIで「1着を逃す確率45%以上」になったレースです。下の一覧に締切順でまざっています（太い枠）。</span></p>`:''}
       <details><summary class="sub">選び方と実績（11/5〜29の一般戦・G3の特別戦942R）</summary>
         <p class="hint">12/6から、1号艇はA1級だけにしました（殿。11/12〜12/4で合成5倍以上の特別戦は、1号艇A1が48R・132%、A2が20R・的中1・24%）。<br>12/4から、1着を逃す確率45%以上・ほかにA級3艇以上に変えました（殿。11/5〜12/1で1日7Rほど・インが負けた42%・100倍以上19%）。<br>12/3夜から、レース名ではなく番組の中身（1号艇A級・ほかにA級3艇以上）で選ぶようにしました（殿）。<br>12/3から、選ぶ条件を「1着を逃す確率40%以上」に広げました（殿。1日18Rほど）。通知は1号艇がA級のレースだけ送ります。<br>11/30から、選ぶ条件を「1着を逃す確率（負け方の予想・実際の率に合わせて直した数字）60%以上」に変えました（前日か展示後のどちらかで60%以上）。11/5〜29の特別戦で、60%以上は106R（1日4Rほど・1〜7R）：実際にインが負けた67%・50倍以上36%・100倍以上18%。30%以上なら1日27Rほどで42%・31%・18%、50%以上なら1日10Rほどで52%・34%・17%。1着を逃す確率が高いほどインはよく負けますが、100倍以上が出る率は条件によらず16〜18%ほどです。それまでの条件（1号艇が飛ぶ10%以上かつ万舟期待10%以上）はインが負けた41%・100倍以上17%。<br>（12/11から万舟期待と一緒に画面から外しています）「高配当寄り」の印：万舟期待20%以上（展示後があれば展示後の数字）。11/5〜29の60%以上106Rのうち31Rが該当し、2千円未満の決着19%（全体30%）・50倍以上52%（36%）・100倍以上29%（18%）。件数が少ない（1日1Rほど）ので数字は大きく振れます。</p></details>
@@ -2666,7 +2674,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='225';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='226';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
