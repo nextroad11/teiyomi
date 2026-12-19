@@ -367,6 +367,7 @@ table.rec{border-collapse:collapse;width:100%;min-width:560px;font-variant-numer
 .ana-head{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap}
 .ana-star{color:#d9480f;letter-spacing:1px}
 .ana-res{font-weight:700;font-size:13px}.ana-res.man{color:#c2255c}
+.ana-res2{flex-basis:100%;font-size:12.5px;font-weight:700;color:var(--muted,#667)}.ana-res2.hit{color:var(--good)}
 .ana-why{display:grid;gap:2px}.ana-why ul{margin:0;padding-left:1.1em;font-size:13px;display:grid;gap:2px}
 .ana-lbl{margin:0;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}
 .ana-why b.up{color:var(--ana)}.ana-why b.down{color:#1c7ed6}
@@ -1712,6 +1713,9 @@ function renderTobu(kind='ana'){
   const rows=races.map(r=>{let a0=null,a=null;try{a0=analyze({...r,before:null,odds:null});}catch(_){}
     const hasEx=!!(r.before&&r.before.complete);if(hasEx){try{a=analyze(r);}catch(_){}}
     return {r,a0,a,hasEx,res:resultOf(r)};}).filter(x=>x.a0);
+  // 12/19 殿「穴レース予想が当たっているか結果の下にいくらになったか書いて」：穴レースの一覧だけを開いたときはオッズが読まれておらず、
+  // 穴予想（AI）の判定が出なかった。オッズが無ければ読み込んでから描き直す。
+  if(ODDS.date!==dateSel){const v0=view,d0=dateSel;loadOdds().then(()=>{if(view===v0&&dateSel===d0&&ODDS.date===d0)renderTobu(kind);});}
   if(!rows.length){el.innerHTML=emptyState();return;}
   const n=rows.length;anaRank(rows);
   // 展示で浮上（参考）：前日は選ばれず、展示後の万舟期待と飛ぶ確率が両方高いもの
@@ -1744,7 +1748,13 @@ function renderTobu(kind='ana'){
 
         ${((x.a0&&x.a0.ink)||(x.a&&x.a.ink))?`<span class="brk"></span><span class="tag">1着を逃す（負け方の予想） ${x.a0&&x.a0.ink?pc(x.a0.ink.lose):'-'}${x.a&&x.a.ink?'→'+pc(x.a.ink.lose):''}</span>`:''}
        </span>
-        ${done?`<span class="ana-res ${res.payout>=10000?'man':''}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}</div>
+        ${done?`<span class="ana-res ${res.payout>=10000?'man':''}">結果 ${esc(res.order)} ${yen(res.payout)}</span>`:''}
+        ${done&&x.anaPick&&ODDS.date===dateSel?(()=>{const REC=String(r.id).slice(0,8)>=ANA_REC_ONLY_FROM,lb=`穴予想（AI）${REC?'・記録用':''}`;
+          if(r.lateCard)return `<span class="ana-res2">${lb}：見送り（出走表が締切のあとに入ったレース）</span>`;
+          if(!BX||BX.wait)return `<span class="ana-res2">${lb}：見送り（展示の情報がそろわなかった）</span>`;
+          if(BX.skip)return `<span class="ana-res2">${lb}：見送り</span>`;
+          const st=BX.S.tot,g=BX.f.keys.includes(res.order)?Math.round(BX.S.st[res.order]*res.payout/100):0;
+          return `<span class="ana-res2 ${g?'hit':''}">${lb}：${g?`的中 ${st.toLocaleString()}円→${g.toLocaleString()}円`:`外れ ${st.toLocaleString()}円→0円`}</span>`;})():''}</div>
       <div class="ana-why"><p class="ana-lbl">前日の理由</p><ul>${pre.map(t=>`<li>${t}</li>`).join('')}</ul></div>
       <div class="ana-why"><p class="ana-lbl">展示後</p>${x.a&&x.a.ink?(()=>{const W=[...new Set(x.a.ink.km.slice(0,5).map(q=>q.waku))];if(W.length<2)return '';const n=(INK_PICK[W.length]||[2])[0];
           return `<div class="toku-pick"><span class="sub">1着候補</span>${W.slice(0,n).map(w=>{const b=(r.boats||[]).find(q=>q.waku===w)||{};return `<span class="toku-one">${bn(w)} ${esc(b.name||'')}<span class="cls">${esc(b.cls||'')}</span></span>`;}).join('')}</div>`;})():''}${post?`<ul>${post.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="sub">展示が出たら、変わったことをここに書きます。</p>'}</div>
@@ -1765,6 +1775,7 @@ function renderTobu(kind='ana'){
     <div class="panel"><h3>穴レース</h3>
       <p class="sub">${fmtDate(dateSel)}の${n}レースから、<b>前日（出走表の段階）</b>のAIで荒れやすいレース上位20%${dateSel>=ANA_EXCL_FROM||dateSel>=ANA_V2_FROM?(dateSel>=ANA_V2_FROM?'から、SG・G1・G2の開催・特別戦に選ばれたレース・江戸川を除いた':'から、SG・G1・G2の開催と特別戦に選ばれたレースを除いた'):''}${pickAll.length}レースを選んでいます。前日23時に出走表が入った時点で決まり、展示が出たら変わったことを書き足します。</p>
       ${done.length?`<p class="sub">今日の結果：${done.length}レース中 万舟${man}レース（${pc(man/done.length)}）。</p>`:''}
+      ${done.length&&dateSel<todayJST()?'<p class="sub">各レースの「穴予想（AI）」の結果は、今の学習で判定し直したものです。前の日は、その日の夜の記録（23:15の報告）と違うことがあります。</p>':''}
       ${(()=>{if(ODDS.date!==dateSel)return '';let n=0,h=0,st=0,ret=0;for(const x of done){if(!x.a)continue;const X=aiAnaForm(x.r,x.a);if(!X||!X.f)continue;n++;st+=X.S.tot;if(X.f.keys.includes(x.res.order)){h++;ret+=X.S.st[x.res.order]*x.res.payout/100;}}
         return `<p class="sub"><b>穴予想（AI）</b>：${dateSel>=ANA_REC_ONLY_FROM?'12/11から記録だけにしました（買いの推奨・印・通知はなし）。前の期間で選んだ買い方が後の期間でも勝つかを区切りを入れ替えて2回確かめ、2回とも通る形がなかったためです。12/10に決めた条件（イン飛び6点、1号艇A2は合成7倍以上で配分、B1は10倍以上（12/10までは15倍未満）で1点2,000円）に当てはまったかどうかと、その成績だけを記録します。':dateSel>=ANA_V2_FROM?'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に6点。展示が終わってオッズが出たら判定し、条件に合うレースに「🎯 穴予想の買いレース」の印をつけます。1号艇A2：6点の合成7倍以上なら12,000円を配分。1号艇B1：合成10倍以上（12/10までは15倍未満）なら1点2,000円の均等。1号艇B2・A1は買いません（本番は12/11〜。12/1〜12/10はあとから当てはめた表示）。':dateSel>='20261205'?(dateSel>=KIN2_ALLOC_FROM?'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点。1レース12,000円を、どの目が当たっても同じくらい戻るように配分します（12/7〜）。':'1号艇以外が1着の目（イン飛び）をAIの確率が高い順に12点・1点1,000円。')+'12点の合成オッズが5倍以上（当たれば購入額の5倍以上が戻る）のレースだけ買います（12/5〜、殿「釣り合ったリターンが取れないと買う意味がない」）。':'締切前100倍以上の目だけの3連単フォーメーションで、穴レースを全部買います（AIが自分で決めて、1週間ごとに見直し）。'}${n?`今日 ${n}レース買って的中${h}・購入${st.toLocaleString()}円・払戻${Math.round(ret).toLocaleString()}円（回収率${Math.round(ret/st*100)}%）。`:''}</p>
         <details><summary class="sub">穴予想（AI）の決まりの記録</summary><ul class="hint">${AIANA.log.map(l=>`<li>${l.d}：${esc(l.t)}</li>`).join('')}</ul></details>`;})()}
@@ -2655,7 +2666,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='224';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='225';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
