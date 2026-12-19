@@ -30,11 +30,12 @@ function stub() {
       return P;
     },
     apply() { return P; },
-    set() { return true; },
+    set(t, k, v) { if (k === 'innerHTML' || k === 'outerHTML') CAP.push(String(v)); return true; },
   });
   return P;
 }
 const store = new Map();
+const CAP = [];
 const readJSON = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 function fakeFetch(url) {
   const u = String(url).split('?')[0];
@@ -68,37 +69,38 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), '
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 vm.runInContext(scripts[scripts.length - 1], ctx, { filename: 'index.html' });
 
-
-
-
-// 画面の描画を全部一度通して、エラーが出ないかを確かめる（12/11 見張りの仕組み）。予想の中身はログに出さない
+// 一時的な確かめ（12/19 殿「穴レース予想が当たっているか結果の下にいくらになったか書いて」）：穴レースの一覧の各カードに出る
+// 「穴予想（AI）：的中／外れ／見送り」の文を取り出す。中身は封をしてから出す（ログに平文は出さない）。確かめが終わったら smoke.js を元に戻す。
 (async () => {
   for (let i = 0; i < 80; i++) {
     if (vm.runInContext('typeof MODEL!=="undefined"&&typeof STATS!=="undefined"&&STATS!==null', ctx)) break;
     await new Promise(r => setTimeout(r, 100));
   }
-  let err = 0, run = 0;
-  const E = {};
+  const out = [];
+  let err = 0;
   for (const d of dates) {
     const f = path.join(dataDir, d + '.json');
     if (!fs.existsSync(f)) continue;
     ctx.__races = readJSON(f).races || []; ctx.__d = d;
-    await vm.runInContext('(async()=>{dateSel=__d;races=__races;ODDS={date:null,races:{}};await loadOdds(true);ANA_PICK={date:null};})()', ctx);
-    const views = ['renderTobu("ana")', 'renderTobu("toku")', 'renderNigeList()', 'renderYoso()', 'renderPerson("ike")', 'renderPerson("kin")', 'renderMan()', 'renderRec()', 'renderTk()', 'renderOdds()', 'renderTable()', 'renderCalc()'];
-    for (const v of views) { run++; try { vm.runInContext(v, ctx); } catch (e) { err++; const k = v + ': ' + String(e && e.message || e).slice(0, 120); E[k] = (E[k] || 0) + 1; } }
-    const ids = vm.runInContext('races.filter(r=>!r.cancel).map(r=>r.id)', ctx);
-    for (const id of ids.filter((_, i) => i % 7 === 0)) {
-      ctx.__id = id;
-      for (const v of ['renderSelf(false)', 'renderSelf(true)', 'summaryHtml(R,A(R),resultOf(R))', 'headHtml(R,A(R))', 'tobiTopHtml(R,A(R),false)', 'tobiTopHtml(R,A(R),true)', 'nigeRecHtml(R,A(R))', 'planHtml(A(R),resultOf(R))', 'commentary(R,A(R))']) {
-        run++;
-        try { vm.runInContext(`(()=>{const R=races.find(x=>x.id===__id);raceId=R.id;jcdSel=R.jcd;return ${v};})()`, ctx); }
-        catch (e) { err++; const k = v + ': ' + String(e && e.message || e).slice(0, 120); E[k] = (E[k] || 0) + 1; }
-      }
+    // オッズを読まないまま一覧を開いた場合（殿の画面と同じ）→ 読み込み後の描き直しを待つ
+    await vm.runInContext('(async()=>{dateSel=__d;races=__races;ODDS={date:null,races:{}};ANA_PICK={date:null};view="tobu";})()', ctx);
+    CAP.length = 0;
+    try { vm.runInContext('renderTobu("ana")', ctx); } catch (e) { err++; console.log('エラー', String(e && e.message || e).slice(0, 120)); }
+    const first = CAP.slice();
+    for (let i = 0; i < 50 && vm.runInContext('ODDS.date!==dateSel', ctx); i++) await new Promise(r => setTimeout(r, 100));
+    await new Promise(r => setTimeout(r, 300));
+    const html = CAP[CAP.length - 1] || '';
+    const n1 = (first.join('').match(/ana-res2/g) || []).length;
+    const cards = html.split('<button class="ana-card').slice(1);
+    for (const c of cards) {
+      const id = (c.match(/data-id="([^"]+)"/) || [])[1];
+      const m = c.match(/<span class="ana-res2[^"]*">([^<]*)<\/span>/);
+      const res = (c.match(/結果 ([0-9-]+) /) || [])[1] || null;
+      out.push({ d, id, res, ana: m ? m[1] : null, firstRenderHasLine: n1 > 0, renders: CAP.length });
     }
-    console.log(d, '描画', run, '回・エラー', err);
+    console.log(d, 'カード', cards.length, '描画', CAP.length, '回');
   }
-  for (const k in E) console.log('エラー', E[k], '回 |', k);
-  fs.writeFileSync(outFile, JSON.stringify({run, err, E}));
-  console.log('合計 描画', run, 'エラー', err);
+  console.log('エラー', err);
+  fs.writeFileSync(outFile, JSON.stringify(out));
   process.exit(0);
 })();
