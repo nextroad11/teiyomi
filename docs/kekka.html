@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>結果ノート</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1d2430;--sub:#6f7a89;--line:#e7eaee;--soft:#f2f4f7;--good:#1a7f3c;--bad:#c0392b;--dark:#1d2430;
+ --t1b:#e8eefc;--t1f:#2d4fa3;--t2b:#eaf6ec;--t2f:#2b7a3d;--t3b:#e3f4f4;--t3f:#1f6f73;--t4b:#fdeee8;--t4f:#b3461e;--t5b:#f4ecfb;--t5f:#6d3aa3}
+@media (prefers-color-scheme:dark){:root{--bg:#14181e;--card:#1e242c;--ink:#e8ecf1;--sub:#97a2b0;--line:#2c333d;--soft:#262d36;--good:#4cc27a;--bad:#ff7a6b;--dark:#e8ecf1;
+ --t1b:#24314f;--t1f:#9db6ff;--t2b:#1f3b29;--t2f:#86d89f;--t3b:#1b3a3c;--t3f:#7fd3d7;--t4b:#45291f;--t4f:#ffab8a;--t5b:#33264a;--t5f:#cfa8ff}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:0 12px 40px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px 10px;padding-top:max(12px,env(safe-area-inset-top))}
+header .t{display:flex;align-items:baseline;gap:8px;max-width:720px;margin:0 auto}header b{font-size:19px}header small{color:var(--sub);font-size:11px}
+.tabs{display:flex;gap:6px;max-width:720px;margin:10px auto 0}.tab{flex:1;border:0;padding:9px 0;border-radius:10px;background:var(--soft);font:inherit;font-size:14px;font-weight:700;color:var(--sub)}.tab.on{background:var(--dark);color:var(--card)}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-top:10px}
+h2{font-size:15px;margin:0 0 8px}.sub{font-size:11.5px;color:var(--sub);line-height:1.5}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.k{background:var(--soft);border-radius:10px;padding:7px 4px;text-align:center}.k small{display:block;font-size:10.5px;color:var(--sub)}.k b{font-size:16px;font-variant-numeric:tabular-nums}.k i{display:block;font-style:normal;font-size:10px;color:var(--sub)}
+.plus{color:var(--good)}.minus{color:var(--bad)}
+.row{display:flex;align-items:center;gap:6px}
+.datebar{display:flex;align-items:center;gap:6px}.datebar button{border:0;background:var(--soft);color:var(--ink);border-radius:9px;width:38px;height:36px;font-size:16px}.datebar select{flex:1;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:4px 10px;font:inherit;font-size:12px}.chip.on{background:var(--dark);color:var(--card);border-color:var(--dark)}
+.tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:6px;white-space:nowrap;font-weight:600}
+.T1{background:var(--t1b);color:var(--t1f)}.T2{background:var(--t2b);color:var(--t2f)}.T3{background:var(--t3b);color:var(--t3f)}.T4{background:var(--t4b);color:var(--t4f)}.T5{background:var(--t5b);color:var(--t5f)}
+.race{border-top:1px solid var(--line);padding:8px 2px}.race:first-child{border-top:0}
+.race .l1{display:flex;align-items:center;gap:6px;font-size:13px}.race .tm{color:var(--sub);font-variant-numeric:tabular-nums;width:38px}.race .nm{font-weight:700}.race .amt{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px}
+.race .l2{display:flex;gap:6px;font-size:12px;margin:3px 0 0 44px;color:var(--sub)}.race .res{font-weight:700;color:var(--ink)}.race.hit .res{color:var(--good)}
+.race .det{display:none;margin:6px 0 2px 44px;font-size:12px}.race.open .det{display:block}
+.buys{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.buy{background:var(--soft);border-radius:6px;padding:2px 6px;font-variant-numeric:tabular-nums}.buy.win{background:var(--good);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th{color:var(--sub);font-weight:600;text-align:right;padding:5px 3px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}td{text-align:right;padding:7px 3px;border-bottom:1px solid var(--line)}tr.click{cursor:pointer}
+.seg{display:flex;gap:4px;margin-bottom:8px}.seg button{flex:1;border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:6px 0;font:inherit;font-size:12.5px}.seg button.on{background:var(--dark);color:var(--card)}
+.note{font-size:11px;color:var(--sub);line-height:1.6;margin-top:10px}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}#lock[hidden]{display:none}#lock form{background:var(--card);border-radius:14px;padding:18px;width:100%;max-width:340px}#lock input{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:10px 0}#lock button{width:100%;padding:10px;border:0;border-radius:9px;background:var(--dark);color:var(--card);font:inherit;font-weight:700}
+.empty{color:var(--sub);text-align:center;padding:24px 0;font-size:13px}
+</style></head><body>
+<div id="lock" hidden><form id="lockf"><b>結果ノート</b><div class="sub">艇読みAIと同じ合言葉で開きます。</div><input id="lockpw" type="password" autocomplete="current-password" placeholder="合言葉"><button>開く</button><div id="lockmsg" class="sub" style="margin-top:8px"></div></form></div>
+<header><div class="t"><b>結果ノート</b><small id="upd">読み込み中…</small></div>
+<div class="tabs"><button class="tab" data-v="day">毎日の結果</button><button class="tab" data-v="sum">まとめ</button></div></header>
+<main class="wrap" id="app"><div class="empty">読み込み中…</div></main>
+<script>
+// 12/20 殿「艇読みAIとは別で、毎日結果全部個別で出して、まとめて結果見れるとこも出して」。
+// 各種データ（特別戦・イン逃げ2つ・穴2つ）と同じ、鍵のかかった記録（enc/data/*_bt.json）を読む。平文は置かない。
+const DATA_BASE='https://raw.githubusercontent.com/nextroad11/teiyomi/data/';
+const FROM='20261201';
+const SETS=[
+ {id:'toku_bt',lab:'特別戦（イン飛び）',sh:'特別戦',c:'T1',rule:'特別戦で1号艇A1・12点の合成5倍以上・12,000円を配分'},
+ {id:'nige_yo_bt',lab:'イン逃げ（予選・一般）',sh:'逃げ一般',c:'T2',rule:'1号艇1着の9点・均等'},
+ {id:'nige_tk_bt',lab:'イン逃げ（特別戦）',sh:'逃げ特別',c:'T3',rule:'1号艇1着の4点・均等'},
+ {id:'ana_a2_bt',lab:'穴レース（1号艇A2）',sh:'穴A2',c:'T4',rule:'6点の合成7倍以上・12,000円を配分'},
+ {id:'ana_b1_bt',lab:'穴レース（1号艇B1）',sh:'穴B1',c:'T5',rule:'6点の合成10倍以上・1点2,000円'}];
+const SKIPLAB={low:'合成倍率が足りない',noodds:'締切前オッズなし',late:'出走表が締切後・中止',noex:'展示の情報なし'};
+const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('teiyomi:'+k);return v?JSON.parse(v):d}catch(_){return d}},set(k,v){try{localStorage.setItem('teiyomi:'+k,JSON.stringify(v))}catch(_){}}};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let DKEY=null;
+async function deriveKey(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('teiyomi-v1'),iterations:310000},base,{name:'AES-GCM',length:256},true,['decrypt']);}
+async function openBox(box,key){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(box.iv)},key||DKEY,ub64(box.ct));return JSON.parse(new TextDecoder().decode(pt));}
+async function headSha(){try{const r=await fetch('https://api.github.com/repos/nextroad11/teiyomi/commits/data',{headers:{Accept:'application/vnd.github.sha'},cache:'no-store'});if(r.ok){const s=(await r.text()).trim();if(/^[0-9a-f]{40}$/.test(s))return s;}}catch(_){}return null;}
+let SHA;async function fetchJSON(path){if(SHA===undefined)SHA=await headSha();const q='?t='+Math.floor(Date.now()/30000);
+  if(SHA){try{const r=await fetch(DATA_BASE.replace(/\/data\/$/,'/'+SHA+'/')+path+q,{cache:'no-store'});if(r.ok)return r.json();}catch(_){}}
+  const r=await fetch(DATA_BASE+path+q,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json();}
+async function unlock(){
+  try{const raw=LS.get('k',null);if(raw){const k=await crypto.subtle.importKey('raw',ub64(raw),{name:'AES-GCM'},true,['decrypt']);await openBox(await fetchJSON('enc/data/toku_bt.json'),k);DKEY=k;return;}}catch(_){}
+  const L=$('#lock');L.hidden=false;$('#lockpw').focus();
+  await new Promise(res=>{$('#lockf').onsubmit=async e=>{e.preventDefault();const msg=$('#lockmsg');msg.textContent='確認中…';
+    try{const k=await deriveKey($('#lockpw').value.trim().normalize('NFKC'));await openBox(await fetchJSON('enc/data/toku_bt.json'),k);DKEY=k;
+      LS.set('k',btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',k)))));L.hidden=true;res();}
+    catch(_){msg.textContent='合言葉が違うか、通信できませんでした。';}};});}
+
+// ---------------------------------------------------------------- 計算
+const yen=n=>Math.round(n).toLocaleString('ja-JP');
+const pm=n=>`<span class="${n>0?'plus':n<0?'minus':''}">${n>0?'+':n<0?'−':''}${yen(Math.abs(n))}</span>`;
+const pct=x=>x==null?'—':Math.round(x*100)+'%';
+const md=d=>`${+d.slice(4,6)}/${+d.slice(6,8)}`;
+const WD='日月火水木金土';const wd=d=>WD[new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)).getDay()];
+function sum(L){let st=0,ret=0,hit=0,big=0,run=0,best=0,bal=0,pk=0,dd=0;
+  for(const x of [...L].sort((a,b)=>(a.d+a.dl).localeCompare(b.d+b.dl))){st+=x.st;ret+=x.ret;if(x.ret>0){hit++;big=Math.max(big,x.ret);run=0;}else{run++;best=Math.max(best,run);}bal+=x.ret-x.st;pk=Math.max(pk,bal);dd=Math.max(dd,pk-bal);}
+  return {n:L.length,hit,st,ret,pl:ret-st,roi:st?ret/st:null,roiX:st?(ret-big)/st:null,big,streak:best,dd};}
+let ALL=[],SKIP={},DAYS=[],UPD='',ST={v:LS.get('kk_v','day'),d:null,f:LS.get('kk_f','all'),p:LS.get('kk_p','month'),open:null};
+const setOf=id=>SETS.find(s=>s.id===id);
+function render(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===ST.v));
+  $('#upd').textContent=UPD?`更新 ${UPD}・12/1〜`:'';
+  if(!ALL.length){$('#app').innerHTML='<div class="empty">記録がまだありません。</div>';return;}
+  ST.v==='day'?renderDay():renderSum();}
+function chips(){return `<div class="chips">${[['all','全部'],...SETS.map(s=>[s.id,s.sh])].map(([k,l])=>`<button class="chip${ST.f===k?' on':''}" data-f="${k}">${esc(l)}</button>`).join('')}</div>`;}
+function bindChips(){document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ST.f=b.dataset.f;LS.set('kk_f',ST.f);render();});}
+const flt=L=>ST.f==='all'?L:L.filter(x=>x.set===ST.f);
+function renderDay(){
+  if(!ST.d||!DAYS.includes(ST.d))ST.d=DAYS[DAYS.length-1];
+  const d=ST.d,i=DAYS.indexOf(d),L=flt(ALL.filter(x=>x.d===d)).sort((a,b)=>a.dl.localeCompare(b.dl)||a.set.localeCompare(b.set)),S=sum(L);
+  const sk={};for(const s of SETS){if(ST.f!=='all'&&ST.f!==s.id)continue;const o=(SKIP[s.id]||{})[d]||{};for(const k in o)sk[k]=(sk[k]||0)+o[k];}
+  const skN=Object.values(sk).reduce((a,b)=>a+b,0);
+  $('#app').innerHTML=`<div class="card"><div class="datebar"><button id="pv" ${i<=0?'disabled':''} aria-label="前の日">‹</button>
+    <select id="ds">${[...DAYS].reverse().map(x=>`<option value="${x}"${x===d?' selected':''}>${md(x)}（${wd(x)}）</option>`).join('')}</select>
+    <button id="nx" ${i>=DAYS.length-1?'disabled':''} aria-label="次の日">›</button></div>${chips()}</div>
+  <div class="card"><h2>${md(d)}（${wd(d)}）の結果</h2>
+   <div class="kpi"><div class="k"><small>レース</small><b>${S.n}R</b></div><div class="k"><small>的中</small><b>${S.hit}</b></div><div class="k"><small>回収率</small><b>${pct(S.roi)}</b></div>
+   <div class="k"><small>購入</small><b>${yen(S.st)}</b></div><div class="k"><small>払戻</small><b>${yen(S.ret)}</b></div><div class="k"><small>収支</small><b>${pm(S.pl)}</b></div></div></div>
+  <div class="card">${L.length?L.map(x=>{const s=setOf(x.set),hit=x.ret>0,key=x.set+'|'+x.id;
+    return `<div class="race${hit?' hit':''}${ST.open===key?' open':''}" data-k="${esc(key)}"><div class="l1"><span class="tm">${esc(x.dl)}</span><span class="nm">${esc(x.v)}${x.rno}R</span><span class="tag ${s.c}">${esc(s.sh)}</span>
+      <span class="amt">${yen(x.st)} → <b class="${hit?'plus':''}">${yen(x.ret)}</b></span></div>
+      <div class="l2">結果 <span class="res">${esc(x.res)}${hit?' 的中':''}</span><span>払戻 ${yen(x.pay)}円</span><span>合成 ${x.m}倍</span></div>
+      <div class="det">買い目（${Object.keys(x.buy||{}).length}点）<div class="buys">${Object.entries(x.buy||{}).map(([k,v])=>`<span class="buy${k===x.res?' win':''}">${esc(k)} ${yen(v)}</span>`).join('')}</div>
+      <div class="sub" style="margin-top:4px">${esc(s.lab)}：${esc(s.rule)}</div></div></div>`;}).join(''):'<div class="empty">この日は当てはまるレースがありません。</div>'}
+   ${L.length?'<div class="sub" style="margin-top:6px">レースをタップすると買い目と配分が出ます。</div>':''}</div>
+  <div class="card"><h2>見送ったレース</h2><div class="sub">${skN?Object.entries(sk).map(([k,n])=>`${esc(SKIPLAB[k]||k)} ${n}R`).join('・'):'なし'}</div></div>${foot()}`;
+  bindChips();$('#ds').onchange=e=>{ST.d=e.target.value;render();};$('#pv').onclick=()=>{ST.d=DAYS[i-1];render();};$('#nx').onclick=()=>{ST.d=DAYS[i+1];render();};
+  document.querySelectorAll('.race').forEach(r=>r.onclick=()=>{ST.open=ST.open===r.dataset.k?null:r.dataset.k;render();});}
+function periodRange(p){const last=DAYS[DAYS.length-1];const dt=new Date(+last.slice(0,4),+last.slice(4,6)-1,+last.slice(6,8));
+  const f=x=>`${x.getFullYear()}${String(x.getMonth()+1).padStart(2,'0')}${String(x.getDate()).padStart(2,'0')}`;
+  if(p==='day')return [last,last];if(p==='week'){const m=new Date(dt);m.setDate(dt.getDate()-((dt.getDay()+6)%7));return [f(m),last];}
+  if(p==='month')return [last.slice(0,6)+'01',last];if(/^\d{6}$/.test(p))return [p+'01',p+'31'];return [FROM,last];}
+function renderSum(){
+  const months=[...new Set(DAYS.map(d=>d.slice(0,6)))];
+  const opts=[['day','最新の日'],['week','今週'],['month','今月'],['all','全期間']];
+  const [a,b]=periodRange(ST.p),P=ALL.filter(x=>x.d>=a&&x.d<=b),L=flt(P),S=sum(L);
+  const days=DAYS.filter(d=>d>=a&&d<=b);let cum=0;
+  const drows=days.map(d=>{const s=sum(L.filter(x=>x.d===d));cum+=s.pl;return {d,s,cum};}).reverse();
+  $('#app').innerHTML=`<div class="card"><div class="seg">${opts.map(([k,l])=>`<button data-p="${k}" class="${ST.p===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="seg">${months.map(m=>`<button data-p="${m}" class="${ST.p===m?'on':''}">${+m.slice(4)}月</button>`).join('')}</div>
+    <div class="sub">${md(a)}〜${md(days[days.length-1]||b)}（${days.length}日）</div>${chips()}</div>
+  <div class="card"><h2>合計${ST.f==='all'?'（5つ全部）':'（'+esc(setOf(ST.f).lab)+'）'}</h2>
+   <div class="kpi"><div class="k"><small>レース</small><b>${S.n}R</b></div><div class="k"><small>的中</small><b>${S.hit}</b><i>${S.n?pct(S.hit/S.n):'—'}</i></div><div class="k"><small>回収率</small><b>${pct(S.roi)}</b><i>一番大きい当たり除く ${pct(S.roiX)}</i></div>
+   <div class="k"><small>購入</small><b>${yen(S.st)}</b></div><div class="k"><small>払戻</small><b>${yen(S.ret)}</b></div><div class="k"><small>収支</small><b>${pm(S.pl)}</b></div>
+   <div class="k"><small>最長連敗</small><b>${S.streak}R</b></div><div class="k"><small>一番大きい落ち込み</small><b>${yen(S.dd)}</b></div><div class="k"><small>一番大きい当たり</small><b>${yen(S.big)}</b></div></div></div>
+  <div class="card"><h2>予想の種類ごと</h2><table><tr><th>種類</th><th>R</th><th>的中</th><th>回収率</th><th>収支</th></tr>
+   ${SETS.map(s=>{const t=sum(P.filter(x=>x.set===s.id));return `<tr class="click" data-f="${s.id}"><td><span class="tag ${s.c}">${esc(s.sh)}</span></td><td>${t.n}</td><td>${t.hit}</td><td>${pct(t.roi)}</td><td>${pm(t.pl)}</td></tr>`;}).join('')}
+   ${(()=>{const t=sum(P);return `<tr><td><b>全部</b></td><td>${t.n}</td><td>${t.hit}</td><td>${pct(t.roi)}</td><td>${pm(t.pl)}</td></tr>`;})()}</table>
+   <div class="sub" style="margin-top:6px">種類をタップすると、その種類だけの合計と日ごとになります。</div></div>
+  <div class="card"><h2>日ごと</h2><table><tr><th>日付</th><th>R</th><th>的中</th><th>回収率</th><th>収支</th><th>累計</th></tr>
+   ${drows.map(r=>`<tr class="click" data-d="${r.d}"><td>${md(r.d)}（${wd(r.d)}）</td><td>${r.s.n}</td><td>${r.s.hit}</td><td>${pct(r.s.roi)}</td><td>${pm(r.s.pl)}</td><td>${pm(r.cum)}</td></tr>`).join('')}</table>
+   <div class="sub" style="margin-top:6px">日をタップすると、その日のレースごとの結果に移ります。</div></div>${foot()}`;
+  bindChips();document.querySelectorAll('.seg button').forEach(x=>x.onclick=()=>{ST.p=x.dataset.p;LS.set('kk_p',ST.p);render();});
+  document.querySelectorAll('tr[data-f]').forEach(x=>x.onclick=()=>{ST.f=x.dataset.f;LS.set('kk_f',ST.f);render();});
+  document.querySelectorAll('tr[data-d]').forEach(x=>x.onclick=()=>{ST.d=x.dataset.d;ST.v='day';LS.set('kk_v','day');render();window.scrollTo(0,0);});}
+function foot(){return `<div class="note">記録用です。買いの推奨ではありません。艇読みAIの「各種データ」と同じ記録（今のルールを12/1から当てはめ、アプリの記録と生のデータの2通りで一致したレースだけ）を、レースごと・日ごとに並べています。払戻は100円あたりの3連単の払戻、購入・払戻・収支の単位は円です。</div>`;}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ST.v=b.dataset.v;LS.set('kk_v',ST.v);render();window.scrollTo(0,0);});
+(async()=>{
+  let data;
+  if(window.__KK_TEST__)data=window.__KK_TEST__;
+  else{await unlock();data={};await Promise.all(SETS.map(async s=>{try{data[s.id]=await openBox(await fetchJSON('enc/data/'+s.id+'.json'));}catch(_){data[s.id]=null;}}));}
+  const miss=SETS.filter(s=>!data[s.id]).map(s=>s.sh);
+  for(const s of SETS){const b=data[s.id];if(!b)continue;SKIP[s.id]=b.skip||{};
+    for(const x of b.races||[])if(x.d>=FROM)ALL.push({...x,set:s.id});
+    if(b.updated&&(!UPD||b.updated>UPD))UPD=b.updated;}
+  if(UPD)UPD=String(UPD).replace(/^\d{4}-(\d{2})-(\d{2})T(\d{2}:\d{2}).*/,(m,a,b,c)=>`${+a}/${+b} ${c}`);
+  DAYS=[...new Set([...ALL.map(x=>x.d),...SETS.flatMap(s=>Object.keys(SKIP[s.id]||{}).filter(d=>d>=FROM))])].sort();
+  render();
+  if(miss.length)$('#app').insertAdjacentHTML('afterbegin',`<div class="card sub">読めなかった記録：${esc(miss.join('・'))}。通信を確かめて開き直してください。</div>`);
+})();
+</script></body></html>
