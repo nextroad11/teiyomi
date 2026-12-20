@@ -33,7 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:ta
 #lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}#lock[hidden]{display:none}#lock form{background:var(--card);border-radius:14px;padding:18px;width:100%;max-width:340px}#lock input{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:10px 0}#lock button{width:100%;padding:10px;border:0;border-radius:9px;background:var(--dark);color:var(--card);font:inherit;font-weight:700}
 .empty{color:var(--sub);text-align:center;padding:24px 0;font-size:13px}
 </style></head><body>
-<div id="lock" hidden><form id="lockf"><b>結果ノート</b><div class="sub">艇読みAIと同じ合言葉で開きます。</div><input id="lockpw" type="password" autocomplete="current-password" placeholder="合言葉"><button>開く</button><div id="lockmsg" class="sub" style="margin-top:8px"></div></form></div>
+<div id="lock" hidden><form id="lockf"><b>結果ノート</b><div class="sub">艇読みAIと同じ合言葉で開きます。</div><input id="lockpw" type="text" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="合言葉" placeholder="合言葉（日本語OK）"><button>開く</button><div id="lockmsg" class="sub" style="margin-top:8px"></div></form></div>
 <header><div class="t"><b>結果ノート</b><small id="upd">読み込み中…</small></div>
 <div class="tabs"><button class="tab" data-v="day">毎日の結果</button><button class="tab" data-v="sum">まとめ</button></div></header>
 <main class="wrap" id="app"><div class="empty">読み込み中…</div></main>
