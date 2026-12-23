@@ -339,4 +339,17 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
     fs.writeFileSync(sentFile, JSON.stringify(sent));
     console.log(`B級ウォッチ 勝負候補の通知 ${m}件`);
   } catch (e) { console.log('B級ウォッチの通知でエラー（イン飛びアラートには影響なし）', String(e && e.message || e)); }
+
+  // ---- v5 のシャドー記録（12/24 殿）：新モデルの締切前の予想を enc/predlog_v5 に別に残すだけ。通知・画面・既存の記録は変えない。
+  //      別の処理（python）で動かし、失敗・時間切れ（170秒）でもここで止めて、ほかには影響させない。V5_SHADOW=0 で止められる。
+  try {
+    if (process.env.V5_SHADOW !== '0' && !dateArg) {
+      const { spawnSync } = require('child_process');
+      const run = exe => spawnSync(exe, [path.join(__dirname, 'shadow_v5.py'), '--data', dataDir], { timeout: 170000, encoding: 'utf8', env: process.env });
+      let p = run('python');  // ワークフローの python（numpy・scipy を入れた方）。無ければ python3
+      if (p.error && p.error.code === 'ENOENT') p = run('python3');
+      const last = String(p.stdout || '').trim().split('\n').filter(Boolean).slice(-1)[0];
+      console.log(last || (p.error ? 'v5 シャドー：起動できず（ほかには影響なし）' : 'v5 シャドー：出力なし'));
+    }
+  } catch (e) { console.log('v5 シャドーでエラー（ほかには影響なし）'); }
 })();
