@@ -437,6 +437,7 @@ table.card.st-tbl{min-width:0}.st-tbl td,.st-tbl th{padding-left:6px;padding-rig
     <select id="date" aria-label="日付を選ぶ"></select>
     <select id="venue" aria-label="レース場を選ぶ"></select>
     <span class="note" id="loadnote">データを読み込み中…</span>
+    <button class="btn" id="refresh" type="button" aria-label="最新に更新">↻ 更新</button>
     <button class="btn ghost" id="saionji" type="button">SAIONJI用に今日の予想をまとめてコピー</button>
   </div>
   <div class="chips" id="chips" role="group" aria-label="レースを選ぶ"></div>
@@ -2685,7 +2686,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='227';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='228';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
@@ -3118,7 +3119,20 @@ async function unlock(){
   ]);
   await loadDay();
   setInterval(async()=>{if(document.hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const keep=raceId;if(!ashiReady())await loadAshi();await loadDay();raceId=keep;renderChips();},30000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadDay();});
+  // 12/23 殿「ホーム画面に追加して見てると、一回アプリを閉じないと更新できない」：
+  // 更新ボタンと、アプリに戻ったときに、①アプリ自体の新しい版があれば読み込み直す ②無ければデータ（出走表・オッズ・日付）を読み直す。
+  let busy=false;
+  const refreshAll=async(manual)=>{if(busy)return;busy=true;const b=$('#refresh');if(manual){b.disabled=true;b.textContent='更新中…';}
+    try{
+      try{const h=await (await fetch('./index.html?t='+Date.now(),{cache:'no-store'})).text();const m=h.match(/const APP_VERSION='(\d+)'/);
+        if(m&&+m[1]>+APP_VERSION){location.replace(location.pathname+'?v='+m[1]+'&t='+Date.now()+location.hash);return;}}catch(_){}
+      const keep=raceId;await loadIndex().catch(()=>{});if(!ashiReady())await loadAshi().catch(()=>{});await loadDay();await loadOdds(true).catch(()=>{});raceId=keep;renderAll();
+      if(manual)b.textContent='✓ 更新しました';
+    }catch(_){if(manual)b.textContent='通信できませんでした';}
+    finally{busy=false;if(manual)setTimeout(()=>{b.textContent='↻ 更新';b.disabled=false;},1500);}};
+  $('#refresh').onclick=()=>refreshAll(true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll(false);});
+  window.addEventListener('pageshow',e=>{if(e.persisted)refreshAll(false);});
 })();
 </script>
 </body>
