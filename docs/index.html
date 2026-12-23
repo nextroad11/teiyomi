@@ -367,6 +367,7 @@ table.rec{border-collapse:collapse;width:100%;min-width:560px;font-variant-numer
 .ana-head{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap}
 .ana-star{color:#d9480f;letter-spacing:1px}
 .ana-res{font-weight:700;font-size:13px}.ana-res.man{color:#c2255c}
+.abs-ban{border-left:4px solid #e8590c}.abs-ban b{color:#c2410c}
 .ana-res2{flex-basis:100%;font-size:12.5px;font-weight:700;color:var(--muted,#667)}.ana-res2.hit{color:var(--good)}
 .ana-why{display:grid;gap:2px}.ana-why ul{margin:0;padding-left:1.1em;font-size:13px;display:grid;gap:2px}
 .ana-lbl{margin:0;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}
@@ -1418,13 +1419,22 @@ function renderChips(){
   const list=venueRaces();
   if(!list.some(r=>r.id===raceId))raceId=nextRaceId(list);
   $('#chips').innerHTML=list.map(r=>{const a=A(r),lv=a?LEVEL[a.level]:['-','var(--muted)'],res=resultOf(r);
-    return `<button class="chip" aria-pressed="${r.id===raceId}" data-id="${esc(r.id)}"><b>${r.rno}R</b><span><span class="dot" style="background:${lv[1]}"></span>${esc(r.deadline||'')} ${res?'確定':(r.before&&r.before.complete?'展示済':lv[0])}</span></button>`}).join('');
+    return `<button class="chip" aria-pressed="${r.id===raceId}" data-id="${esc(r.id)}"><b>${r.rno}R</b><span><span class="dot" style="background:${lv[1]}"></span>${esc(r.deadline||'')} ${res?'確定':absentOf(r).length?'欠場あり':(r.before&&r.before.complete?'展示済':lv[0])}</span></button>`}).join('');
 }
 const cur=()=>races.find(r=>r.id===raceId)||null;
+// 12/23 殿「欠場してることね。今度からわかりやすく書いて」：欠場の艇がいるレースを分かるように出す（表示だけ。判定の決まりは変えない）。
+// 決め方：オッズ（締切前か確定）に1度も出てこない枠、または結果のスタートの記録に無い枠。オッズが20通り以上あるときだけ判断する。
+function absentOf(r){if(!r||r.cancel)return [];const e=(typeof ODDS!=='undefined'&&ODDS.races&&ODDS.races[r.id])||{};const o=(e.pre&&e.pre.o)||(e.final&&e.final.o)||null;
+  let seen=null;if(o&&Object.keys(o).length>=20){seen=new Set();for(const k in o)for(const c of k.split('-'))seen.add(+c);}
+  else{const st=r.result&&r.result.st;if(Array.isArray(st)&&st.length>=3)seen=new Set(st.map(s=>+String(s)[0]));}
+  if(!seen)return [];return (r.boats||[]).filter(b=>!seen.has(+b.waku)).map(b=>b.waku);}
+function absentTxt(r){const L=absentOf(r);if(!L.length)return '';return `欠場あり（${L.map(w=>{const b=(r.boats||[]).find(x=>x.waku===w);return w+'号艇'+(b&&b.name?b.name:'');}).join('・')}）`;}
+function absentBanner(r){const t=absentTxt(r);return t?`<div class="panel abs-ban"><b>⚠ ${esc(t)}</b><p class="sub">この艇のオッズ・展示がありません。AI予想・特別戦予想・穴予想（AI）・西園寺・イン逃げの判定は出しません（判定の決まりは変えていません）。</p></div>`:'';}
 function renderView(){
   ['yoso','kin','ike','table','self','nige','nigel','bw','tobu','toku','man','pl','rec','dat'].forEach(v=>{$('#v-'+v).hidden=v!==view;$('#tab-'+v).setAttribute('aria-selected',v===view);});if(typeof updGroups==='function')updGroups();
   $('#chips').hidden=view==='rec'||view==='tobu'||view==='toku'||view==='pl'||view==='bw'||view==='man'||view==='dat';
   if(view==='yoso')renderYoso();else if(view==='kin'||view==='ike')renderPerson(view);else if(view==='tobu')renderTobu();else if(view==='toku')renderTobu('toku');else if(view==='bw')renderBW();else if(view==='man')renderMan();else if(view==='pl')renderPlayers();else if(view==='self')renderSelf();else if(view==='nige')renderSelf(true);else if(view==='nigel')renderNigeList();else if(view==='table')renderTable();else if(view==='dat')renderDat();else renderRec();
+  const _r=cur(),_v=$('#v-'+view);if(_r&&_v&&['yoso','kin','ike','table','self','nige'].includes(view)){const bn=absentBanner(_r);if(bn&&!_v.querySelector('.abs-ban'))_v.insertAdjacentHTML('afterbegin',bn);}
 }
 const emptyState=()=>`<div class="empty"><b>この日のレースデータはまだありません。</b><br>毎朝7時ごろに、その日の全場の出走表を自動で取り込みます。</div>`;
 const WIND=['','北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
@@ -1622,6 +1632,7 @@ function aiAnaForm(r,a){
   return AIANA_CACHE[ck]=out;}
 function aiAnaHtml(r,a,res){
   const X=aiAnaForm(r,a);if(!X)return '';
+  if(absentTxt(r))return `<p class="ana-form">穴予想（AI）：${esc(absentTxt(r))}のため判定しません。</p>`;
   if(X.wait)return `<p class="ana-form">穴予想（AI）：${X.ex?'展示が終わったら判定します。':'オッズが出たら買い目を出します（締切15分前から）。'}</p>`;
   if(X.skip)return `<p class="ana-form">穴予想（AI）：見送り（${esc(X.skip)}）</p>`;
   const f=X.f,S=X.S,got=res&&res.order&&f.keys.includes(res.order),REC=String(r.id).slice(0,8)>=ANA_REC_ONLY_FROM;
@@ -1752,13 +1763,13 @@ function renderTobu(kind='ana'){
         ${TK&&done&&x.pick&&ODDS.date===dateSel?(()=>{let F=null;try{F=personForms('kin',A(r),r);}catch(_){}const lb='特別戦予想';
           // 12/20 殿「特別戦も同じようにやって」：特別戦のカードの結果の下に、特別戦予想の的中・外れと金額
           if(r.lateCard)return `<span class="ana-res2">${lb}：見送り（出走表が締切のあとに入ったレース）</span>`;
-          if(!F||F.wait)return `<span class="ana-res2">${lb}：見送り（オッズがそろわなかった）</span>`;
+          if(!F||F.wait)return `<span class="ana-res2">${lb}：見送り（${absentTxt(r)?esc(absentTxt(r)):'オッズがそろわなかった'}）</span>`;
           if(!F.a)return `<span class="ana-res2">${lb}：見送り</span>`;
           const S=F.a.S,g=F.a.keys.includes(res.order)?Math.round(S.st[res.order]*res.payout/100):0;
           return `<span class="ana-res2 ${g?'hit':''}">${lb}：${g?`的中 ${S.tot.toLocaleString()}円→${g.toLocaleString()}円`:`外れ ${S.tot.toLocaleString()}円→0円`}</span>`;})():''}
         ${!TK&&done&&x.anaPick&&ODDS.date===dateSel?(()=>{const REC=String(r.id).slice(0,8)>=ANA_REC_ONLY_FROM,lb=`穴予想（AI）${REC?'・記録用':''}`;
           if(r.lateCard)return `<span class="ana-res2">${lb}：見送り（出走表が締切のあとに入ったレース）</span>`;
-          if(!BX||BX.wait)return `<span class="ana-res2">${lb}：見送り（展示の情報がそろわなかった）</span>`;
+          if(!BX||BX.wait)return `<span class="ana-res2">${lb}：見送り（${absentTxt(r)?esc(absentTxt(r)):'展示の情報がそろわなかった'}）</span>`;
           if(BX.skip)return `<span class="ana-res2">${lb}：見送り</span>`;
           const st=BX.S.tot,g=BX.f.keys.includes(res.order)?Math.round(BX.S.st[res.order]*res.payout/100):0;
           return `<span class="ana-res2 ${g?'hit':''}">${lb}：${g?`的中 ${st.toLocaleString()}円→${g.toLocaleString()}円`:`外れ ${st.toLocaleString()}円→0円`}</span>`;})():''}</div>
@@ -1844,7 +1855,7 @@ function nigeRecHtml(r,a){ // 12/8 殿：イン逃げページの「推奨買い
   const ret=hasO?Math.min(...six.keys.map(k=>Math.floor(u*od.o[k]))):null;
   let X=null;try{X=nigeSel(r,a,od);}catch(_){}
   const kind=raceKind(r),line=CC.minSyn;
-  const st=X&&X.ok?'<span class="hitbadge">選定レース</span>':X&&X.wait?`<span class="sub">判定待ち（${esc(X.why)}）</span>`:`<b>選定外</b><span class="sub">（${esc(X?X.why:'-')}）</span>`;
+  const st=X&&!X.ok&&absentTxt(r)?`<b>選定外</b><span class="sub">（${esc(absentTxt(r))}）</span>`:X&&X.ok?'<span class="hitbadge">選定レース</span>':X&&X.wait?`<span class="sub">判定待ち（${esc(X.why)}）</span>`:`<b>選定外</b><span class="sub">（${esc(X?X.why:'-')}）</span>`;
   const keys=[...six.keys].sort((x,y)=>(x[2]-y[2])||(x[4]-y[4]));
   return `<div class="panel tbp"><h3>推奨買い目</h3>
     <p style="margin:0 0 6px"><b style="font-size:1.15em">${esc(six.label)}</b>（${NN}点・1点${u.toLocaleString()}円・計${(u*NN).toLocaleString()}円）　${st}</p>
@@ -2674,7 +2685,7 @@ function renderSelf(nige){ // nige=true は「イン逃げ」ページ（同じ�
 }
 
 // SAIONJI 用：表示中の日付の全レースを analyze() した結果を1つのJSONにしてコピー（予想ロジックは使うだけで変えない）
-const APP_VERSION='226';  // 公開のたびに上げる（URLの ?v= と同じ番号）
+const APP_VERSION='227';  // 公開のたびに上げる（URLの ?v= と同じ番号）
 // 結果（取れているレースだけ）。返還艇＝本番のSTが F・L の艇と、STの記録が無い艇（欠場）
 function saionjiResult(r){
   const res=r.result||{}, voidR=!!(r.cancel||/中止|不成立/.test(res.note||''));
