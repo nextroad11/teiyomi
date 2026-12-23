@@ -50,6 +50,8 @@ jobs:
           cache-dependency-path: scraper/requirements.txt
 
       - run: pip install -r scraper/requirements.txt
+      # 12/24：v5 のシャドー記録（scraper/shadow_v5.py）用。入らなくても取得・通知は今まで通り動く
+      - run: pip install -q numpy scipy || echo "v5 用の numpy/scipy が入らず（シャドー記録だけ止まる）"
 
       - name: BOATCASTから取得して保存（くり返し）
         env:
