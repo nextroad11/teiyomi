@@ -99,6 +99,15 @@ jobs:
           python scraper/crypt.py pub data/enc/pub.txt
           python scraper/crypt.py inbox data
 
+      # 12/24 殿：新モデル v5 の学習（本番の train.py とは別。1日1回だけ、失敗しても本番の学習・保存は続ける）
+      - name: v5 の学習（シャドー用）
+        if: env.PAUSE != '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          APP_PASS: ${{ secrets.APP_PASS }}
+        run: python scraper/train_v5.py --data data || echo "v5 の学習に失敗（本番には影響なし）"
+
       - name: データを保存
         if: env.PAUSE != '1'
         working-directory: data

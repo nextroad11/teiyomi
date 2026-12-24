@@ -14,6 +14,8 @@ LOGDIR = os.environ.get('AUDIT_LOGDIR', '/home/claude/audit_logs')
 VENUES = {1:'桐生',2:'戸田',3:'江戸川',4:'平和島',5:'多摩川',6:'浜名湖',7:'蒲郡',8:'常滑',9:'津',10:'三国',11:'びわこ',12:'住之江',13:'尼崎',14:'鳴門',15:'丸亀',16:'児島',17:'宮島',18:'徳山',19:'下関',20:'若松',21:'芦屋',22:'福岡',23:'唐津',24:'大村'}
 CLASSES = {'VERIFIED','INFERRED','HYPOTHESIS','UNKNOWN','CONFLICT'}
 HEDGE = ['推測','未確認','分から','分かりません','可能性','見込み','かもしれ','と見て','言えません','INFERRED','HYPOTHESIS','UNKNOWN','CONFLICT','確かめていません','仮定']
+# 足スコアの返事で持ち出さない言葉（2026-12-23 殿「議題からズレるな」）。殿から出たときは tono_raised に引用
+ASHI_OFFTOPIC = ['オッズ','人気','回収','儲','収支','払戻','期待値','舟券','損益']
 BANNED = ['必ず当たる','必ず儲かる','確実に当たる','絶対当たる','儲かります','必勝']
 UNIT = r'(%|％|R|円|倍|本|点|件|ポイント|pt)'
 NUM_RE = re.compile(r'(?<![\d/:\-])(\d[\d,]*(?:\.\d+)?)\s*' + UNIT)
@@ -126,6 +128,13 @@ def check(draft, ev):
     for w in BANNED:
         if w in draft:
             fails.append(f'「{w}」は使えない')
+    # 8-2. 足スコアの議題（12/23 殿「議題からズレるな」）
+    if '足スコア' in draft or ev.get('topic') == 'ashi':
+        if not str(ev.get('question', '')).strip():
+            fails.append('足スコアの返事なのに、殿の問いの書き直し（question）が無い')
+        hit = [w for w in ASHI_OFFTOPIC if w in draft]
+        if hit and not str(ev.get('tono_raised', '')).strip():
+            fails.append('足スコアの議題（舟足を正しく見分けて目の前のレースを当てる）の外の言葉「' + '・'.join(hit) + '」が出ている。殿から出た話なら tono_raised に殿の言葉を引用する')
     # 9. どこまで分かっていて、どこから分からないかの開示（12/11 殿）
     #    結論・数字・成績を含む返事は、根拠.json の scope に known（分かっていること）と unknown（分からないこと）を書き、
     #    下書きにも見出し（分かっていること／分からないこと 等）と、その中身をそのまま載せる。

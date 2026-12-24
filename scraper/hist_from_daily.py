@@ -47,12 +47,15 @@ def convert(day: dict) -> list:
             w = b["waku"]
             st, code = stmap.get(w, (None, None))
             fin = top.index(w) + 1 if w in top else (None if code else 5)
+            f46 = (res.get("fin") or {}).get(str(w))  # 12/24：4〜6着が結果にあればそれを使う（無ければ今まで通り5着扱い）
+            if w not in top and not code and isinstance(f46, int) and 4 <= f46 <= 6:
+                fin = f46
             boats.append({
                 "waku": w, "toban": b.get("toban"), "name": b.get("name"), "branch": b.get("branch"), "age": b.get("age"),
                 "weight": (bf.get(str(w)) or {}).get("weight") or b.get("weight"), "cls": b.get("cls"),
                 "natWin": b.get("natWin"), "nat2": b.get("nat2"), "locWin": b.get("locWin"), "loc2": b.get("loc2"),
                 "motor": b.get("motor"), "motor2": b.get("motor2"), "boat": b.get("boat"), "boat2": b.get("boat2"),
-                "finish": fin, "finEst": fin == 5 or None, "code": code or (f"{fin:02d}" if fin else ""),
+                "finish": fin, "finEst": (fin == 5 and not (isinstance(f46, int) and f46 == 5)) or None, "code": code or (f"{fin:02d}" if fin else ""),
                 "course": course[w], "exTime": (bf.get(str(w)) or {}).get("exTime"), "st": st, "flying": code == "F",
             })
         out.append({
