@@ -63,6 +63,8 @@ jobs:
             node scraper/study_ike.js data /tmp/plain /tmp/out/ike.json $(cat study/ike_dates.txt)
             python scraper/crypt.py seal study/pub.txt /tmp/out/ike.json sealed/ike.sealed.json
           fi
+          if [ -f study/v5_dates.txt ]; then { pip install -q numpy scipy && python scraper/eval_v5.py --data data --to $(cat study/v5_dates.txt) --out /tmp/out/v5.json && python scraper/crypt.py seal study/pub.txt /tmp/out/v5.json sealed/v5.sealed.json; } || echo "v5 答え合わせ：失敗（ほかの集計には影響なし）"; fi  # 12/25 殿：v5 の答え合わせを毎晩の集計に足す（平文はログに出さない）
           echo "SEALED_BEGIN"; base64 -w 3000 sealed/rows.sealed.json; echo "SEALED_END"
           if [ -f sealed/ike.sealed.json ]; then echo "IKE_BEGIN"; base64 -w 3000 sealed/ike.sealed.json; echo "IKE_END"; fi
+          if [ -f sealed/v5.sealed.json ]; then echo "V5_BEGIN"; base64 -w 3000 sealed/v5.sealed.json; echo "V5_END"; fi
           rm -rf /tmp/plain /tmp/out
