@@ -21,6 +21,12 @@ V = lambda nums, a, b: [dict(text='x', **{'class': 'VERIFIED'}, numbers=nums, a=
 # 場の名前の間違い（12/11「福岡5R」→ 実は三国5R）
 case('場名の取り違え', '福岡5R（A2）：的中', dict(claims=[], races=[dict(id='20261211-10-05')]), False, '福岡5R')
 case('場名が正しい', '三国5R（A2）：的中', dict(claims=[], races=[dict(id='20261211-10-05')]), True)
+# 足スコアの議題から外れる（12/23 殿「議題からズレるな」）
+case('足スコアでオッズを持ち出す', '足スコアがオッズに織り込まれているかが一番の穴です。', dict(claims=[], question='23場の足スコアを率直に'), False, '議題')
+case('足スコアで人気を持ち出す', '足スコアと人気が食い違ったレースを調べます。', dict(claims=[], question='予想の比べ方'), False, '議題')
+case('殿が出した話なら通す', '足スコアとオッズの関係を調べます。', dict(claims=[], question='オッズとの関係', tono_raised='殿「オッズとの関係も見て」'), True)
+case('足スコアで問いの書き直しなし', '足スコアの見分けを調べます。', dict(claims=[]), False, 'question')
+case('足スコアで議題どおり', '足スコアの見分けを調べます。', dict(claims=[], question='見分けの精度'), True)
 # 根拠の無い数字
 case('根拠の無い数字', '回収率は126%でした。', dict(claims=[]), False, '126%')
 case('2通りが一致しない', '回収率は126%でした。', dict(claims=V(['126%'], '126', '125')), False, '一致しない')

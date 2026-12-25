@@ -359,6 +359,18 @@ def parse_result(t1: str, t2: str | None) -> dict | None:
     if len(order) < 3:
         return None
     res = {"order": "-".join(map(str, order[:3])), "km": km, "st": st, "src": "boatcast"}
+    # 12/24 殿：4〜6着も残す（order は今まで通り1〜3着だけ。読めた着順だけを fin に足す。読めなければ fin は作らない）
+    try:
+        fin = {}
+        for c in ls[1:7]:
+            if len(c) >= 2 and c[1].strip().isdigit():
+                f = FIN.get(c[0].strip()) or (int(z(c[0])) if z(c[0]).isdigit() else None)
+                if f and 1 <= f <= 6 and 1 <= int(c[1]) <= 6:
+                    fin[str(int(c[1]))] = f
+        if fin and all(fin.get(str(w)) == i + 1 for i, w in enumerate(order[:3])):
+            res["fin"] = fin
+    except Exception:
+        pass
     wx = parse_wx(ls[-1]) if len(ls) >= 8 else {}
     if wx:
         res["wx"] = wx

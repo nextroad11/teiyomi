@@ -101,12 +101,20 @@ async function notify(title, body) {
     ctx.__races = readJSON(f).races || []; ctx.__d = d;
     await vm.runInContext('(async()=>{dateSel=__d;races=__races;ODDS={date:null,races:{}};await loadOdds(true);ANA_PICK={date:null};})()', ctx);
     // 12/11：答え合わせは「締切前に記録した数字」（enc/predlog）で行う。AIは毎日学び直すので、今のAIで計算し直すと学習済みの日になるため
-    const plf = path.join(dataDir, 'enc', 'predlog', d + '.json');
+    //      12/25〜：旧形式 enc/predlog/YYYYMMDD.json（1日1ファイル）と新形式 enc/predlog/YYYYMMDD/JJ-RR.json（1レース1ファイル・zlib）の両方を読む。
+    //      同じ日に両方あるときは、新形式のレースで上書きする。
+    const plf = path.join(dataDir, 'enc', 'predlog', d + '.json'), pld = path.join(dataDir, 'enc', 'predlog', d);
+    const plNew = fs.existsSync(pld) ? fs.readdirSync(pld).filter(f => /^\d{2}-\d{2}\.json$/.test(f)).sort() : [];
     let PL = null;
-    if (fs.existsSync(plf) && process.env.APP_PASS) { try {
-      const crypto = require('crypto'), box = readJSON(plf), key = crypto.pbkdf2Sync(Buffer.from(process.env.APP_PASS.trim().normalize('NFKC'), 'utf8'), Buffer.from('teiyomi-v1'), 310000, 32, 'sha256');
-      const iv = Buffer.from(box.iv, 'base64'), ct = Buffer.from(box.ct, 'base64'), dc = crypto.createDecipheriv('aes-256-gcm', key, iv); dc.setAuthTag(ct.subarray(ct.length - 16));
-      PL = JSON.parse(Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]).toString('utf8')); } catch (e) { console.log(d, '記録の復号に失敗'); } }
+    if ((fs.existsSync(plf) || plNew.length) && process.env.APP_PASS) {
+      const crypto = require('crypto'), zlib = require('zlib'), key = crypto.pbkdf2Sync(Buffer.from(process.env.APP_PASS.trim().normalize('NFKC'), 'utf8'), Buffer.from('teiyomi-v1'), 310000, 32, 'sha256');
+      const openBox = box => { const iv = Buffer.from(box.iv, 'base64'), ct = Buffer.from(box.ct, 'base64'), dc = crypto.createDecipheriv('aes-256-gcm', key, iv); dc.setAuthTag(ct.subarray(ct.length - 16));
+        const raw = Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]); return JSON.parse((box.z ? zlib.inflateSync(raw) : raw).toString('utf8')); };
+      if (fs.existsSync(plf)) { try { PL = openBox(readJSON(plf)); } catch (e) { console.log(d, '記録の復号に失敗'); } }
+      let bad = 0;
+      for (const f of plNew) { try { (PL = PL || {})[d + '-' + f.slice(0, 5)] = openBox(readJSON(path.join(pld, f))); } catch (e) { bad++; } }
+      if (bad) console.log(d, `記録の復号に失敗（新形式 ${bad}R）`);
+    }
     const rows = [];
     if (PL) { plDays++;
       const KK = []; for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) for (let z = 1; z <= 6; z++) if (x !== y && y !== z && x !== z) KK.push(x + '-' + y + '-' + z);

@@ -207,18 +207,22 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
 
   // ---- 予想の記録（12/11 殿「間違った数字を出さない」）：画面に出す数字を、締切前の時点の値のまま記録する。
   //      AIは毎日学び直すので、あとから計算し直すと「答えを知っているAI」の数字になる。見張り（monitor.js）はこの記録で答え合わせをする。
-  //      中身は予想そのものなので、合言葉で暗号化して data/enc/predlog/YYYYMMDD.json に置く（平文は残さない）。
+  //      中身は予想そのものなので、合言葉で暗号化して置く（平文は残さない）。
+  //      12/25〜：1レース1ファイル data/enc/predlog/YYYYMMDD/JJ-RR.json（zlib で縮めてから同じ PBKDF2＋AES-GCM）。
+  //      前の記録と at 以外が同じなら書き直さない（1日ファイルを毎回まるごと暗号化し直して、data ブランチが1日約110MiB 増えていたため）。
+  //      旧形式 data/enc/predlog/YYYYMMDD.json は読むだけ（monitor.js が両方を読む）。記録の項目・キーは前と同じ。
   try {
     if (process.env.APP_PASS) {
-      const crypto = require('crypto');
+      const crypto = require('crypto'), zlib = require('zlib');
       const pw = Buffer.from(process.env.APP_PASS.trim().normalize('NFKC'), 'utf8');
       const key = crypto.pbkdf2Sync(pw, Buffer.from('teiyomi-v1'), 310000, 32, 'sha256');
-      const dir = path.join(dataDir, 'enc', 'predlog'); fs.mkdirSync(dir, { recursive: true });
-      const fn = path.join(dir, today + '.json');
-      let log = {};
-      if (fs.existsSync(fn)) { try { const box = readJSON(fn); const iv = Buffer.from(box.iv, 'base64'), ct = Buffer.from(box.ct, 'base64');
-        const dc = crypto.createDecipheriv('aes-256-gcm', key, iv); dc.setAuthTag(ct.subarray(ct.length - 16)); log = JSON.parse(Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]).toString('utf8')); } catch (e) { log = {}; } }
-      let changed = 0;
+      const dir = path.join(dataDir, 'enc', 'predlog', today); fs.mkdirSync(dir, { recursive: true });
+      const fnOf = id => path.join(dir, id.slice(9) + '.json');             // 20261225-20-06 → 20-06.json
+      const openBox = box => { const iv = Buffer.from(box.iv, 'base64'), ct = Buffer.from(box.ct, 'base64');
+        const dc = crypto.createDecipheriv('aes-256-gcm', key, iv); dc.setAuthTag(ct.subarray(ct.length - 16));
+        const raw = Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]); return JSON.parse((box.z ? zlib.inflateSync(raw) : raw).toString('utf8')); };
+      const sameBody = (a, b) => { if (!a || !b) return false; const x = Object.assign({}, a), y = Object.assign({}, b); delete x.at; delete y.at; return JSON.stringify(x) === JSON.stringify(y); };
+      let changed = 0, kept = 0;
       for (const r of races) {
         if (r.cancel || !r.deadline || !(r.before && r.before.complete)) continue;
         const [h, m] = r.deadline.split(':').map(Number);
@@ -230,14 +234,17 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
           return {at:new Date().toISOString(),ver:typeof APP_VERSION!=='undefined'?APP_VERSION:null,pc:K.map(k=>R4(C.pc[k]||0)),w:['1','2','3','4','5','6'].map(k=>R4(C.w[k]||0)),p3:['1','2','3','4','5','6'].map(k=>R4(C.p3[k]||0)),
             in2:R4(C.one.in2),ink:a.ink?{lose:R4(a.ink.lose),km:a.ink.km.map(x=>[x.waku,x.km,R4(x.p)])}:null,sl,sc,course:a.boats.map(b=>[b.waku,b.course])};})()`, ctx);
         if (!x) continue;
-        log[r.id] = x; changed++;
-      }
-      if (changed) {
+        const fn = fnOf(r.id);
+        let prev = null;
+        if (fs.existsSync(fn)) { try { prev = openBox(readJSON(fn)); } catch (e) { prev = null; } }  // 開けなければ書き直す
+        if (sameBody(prev, x)) { kept++; continue; }
         const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
-        const ct = Buffer.concat([c.update(Buffer.from(JSON.stringify(log), 'utf8')), c.final(), c.getAuthTag()]);
-        fs.writeFileSync(fn, JSON.stringify({ v: 1, iv: iv.toString('base64'), ct: ct.toString('base64') }));
+        const ct = Buffer.concat([c.update(zlib.deflateSync(Buffer.from(JSON.stringify(x), 'utf8'), { level: 9 })), c.final(), c.getAuthTag()]);
+        fs.writeFileSync(fn, JSON.stringify({ v: 1, z: 1, iv: iv.toString('base64'), ct: ct.toString('base64') }));
+        changed++;
       }
-      console.log(`予想の記録 ${changed}件を更新（今日 ${Object.keys(log).length}R）`);
+      const nDay = fs.readdirSync(dir).filter(f => /^\d{2}-\d{2}\.json$/.test(f)).length;
+      console.log(`予想の記録 ${changed}件を更新・${kept}件は変わらず（今日 ${nDay}R）`);
     }
   } catch (e) { console.log('予想の記録でエラー（ほかの通知には影響なし）', String(e && e.message || e)); }
 
@@ -339,4 +346,17 @@ async function notify(title, body, tags, env = 'NTFY_TOPIC') {
     fs.writeFileSync(sentFile, JSON.stringify(sent));
     console.log(`B級ウォッチ 勝負候補の通知 ${m}件`);
   } catch (e) { console.log('B級ウォッチの通知でエラー（イン飛びアラートには影響なし）', String(e && e.message || e)); }
+
+  // ---- v5 のシャドー記録（12/24 殿）：新モデルの締切前の予想を enc/predlog_v5 に別に残すだけ。通知・画面・既存の記録は変えない。
+  //      別の処理（python）で動かし、失敗・時間切れ（170秒）でもここで止めて、ほかには影響させない。V5_SHADOW=0 で止められる。
+  try {
+    if (process.env.V5_SHADOW !== '0' && !dateArg) {
+      const { spawnSync } = require('child_process');
+      const run = exe => spawnSync(exe, [path.join(__dirname, 'shadow_v5.py'), '--data', dataDir], { timeout: 170000, encoding: 'utf8', env: process.env });
+      let p = run('python');  // ワークフローの python（numpy・scipy を入れた方）。無ければ python3
+      if (p.error && p.error.code === 'ENOENT') p = run('python3');
+      const last = String(p.stdout || '').trim().split('\n').filter(Boolean).slice(-1)[0];
+      console.log(last || (p.error ? 'v5 シャドー：起動できず（ほかには影響なし）' : 'v5 シャドー：出力なし'));
+    }
+  } catch (e) { console.log('v5 シャドーでエラー（ほかには影響なし）'); }
 })();
