@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>足スコアのレポート</title>
+<link rel="icon" href="../favicon.png">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1d2430;--sub:#6f7a89;--line:#e7eaee;--soft:#f2f4f7;--dark:#1d2430;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#14181e;--card:#1e242c;--ink:#e8ecf1;--sub:#97a2b0;--line:#2c333d;--soft:#262d36;--dark:#e8ecf1;--bad:#ff7a6b}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px 10px;padding-top:max(12px,env(safe-area-inset-top))}
+header .t{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto}header b{font-size:18px}
+header a{margin-left:auto;color:var(--sub);font-size:13px;text-decoration:none}
+.bar{display:flex;gap:6px;max-width:760px;margin:10px auto 0}
+.bar button{border:0;background:var(--soft);color:var(--ink);border-radius:9px;width:40px;height:36px;font-size:16px}
+.bar select{flex:1;min-width:0;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0 8px}
+.wrap{max-width:760px;margin:0 auto;padding:0 12px 40px}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:10px;overflow-wrap:anywhere}
+.sub{font-size:12px;color:var(--sub);line-height:1.6}
+#rep h1{font-size:17px;margin:4px 0 10px}#rep h2{font-size:15px;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line)}#rep h3{font-size:14px;margin:12px 0 4px}
+#rep p,#rep li{font-size:13.5px;line-height:1.65}#rep p{margin:6px 0}#rep ul{margin:4px 0;padding-left:20px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px 0}
+#rep table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rep th,#rep td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}#rep th{color:var(--sub);font-weight:600}
+#rep code{background:var(--soft);border-radius:4px;padding:0 3px;font-size:12px}
+#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#lock[hidden]{display:none}
+#lock form{background:var(--card);border-radius:14px;padding:18px;width:100%;max-width:360px}
+#lock input{width:100%;height:42px;margin:12px 0 8px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink)}
+#lock button,.btn{width:100%;height:40px;border:0;border-radius:9px;background:var(--dark);color:var(--card);font:inherit;font-weight:700}
+.btn{width:auto;padding:0 14px;height:34px;font-size:13px;background:var(--soft);color:var(--ink);font-weight:600}
+.err{color:var(--bad)}
+</style>
+</head><body>
+<header><div class="t"><b>足スコアのレポート</b><a href="../">艇読みAIへ戻る</a></div>
+<div class="bar"><button id="prev" aria-label="前の日">‹</button><select id="sel" aria-label="レポートの日付"></select><button id="next" aria-label="次の日">›</button></div></header>
+<div class="wrap">
+<div class="card" id="rep"><div class="sub">読み込み中…</div></div>
+<div class="card sub">毎日の足スコア検証のレポートです（封をした版を、この端末で合言葉の鍵を使って開いています）。数字はレポートを作った時点の検証の記録で、予想ではありません。<div style="margin-top:8px"><button class="btn" id="forget">この端末の鍵を消す</button></div></div>
+</div>
+<div id="lock" hidden><form id="lockf"><b>足スコアのレポート</b><div class="sub">艇読みAIと同じ合言葉で開きます。端末には合言葉ではなく、開くための鍵だけを保存します。</div><input id="lockpw" type="text" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="合言葉" placeholder="合言葉（日本語OK）"><button>開く</button><div id="lockmsg" class="sub" style="margin-top:8px"></div></form></div>
+<script>
+// 足スコアのレポート（2026/12/26 殿の指示）。
+// レポートは足スコアの予約が、アプリの受け箱と同じ公開鍵（data ブランチの enc/pub.txt）で封をしたもの（seal_reports.py）。
+// ここでは合言葉から受け箱の鍵を作って開く（scraper/crypt.py の inbox_key・unseal と同じ計算）：
+//   合言葉(NFKC) → PBKDF2-SHA256(310000回, "teiyomi-inbox") → X25519 の秘密鍵 → epk と ECDH → HKDF-SHA256(info "teiyomi-seal") → AES-256-GCM
+const DATA_BASE='https://raw.githubusercontent.com/nextroad11/teiyomi/data/';
+const DIR='enc/ashi_rep/';
+const $=s=>document.querySelector(s);
+const enc=s=>new TextEncoder().encode(s);
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=s=>Uint8Array.from(s.match(/../g).map(h=>parseInt(h,16)));
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const LS={get(k){try{return localStorage.getItem('teiyomi:'+k)}catch(_){return null}},set(k,v){try{localStorage.setItem('teiyomi:'+k,v)}catch(_){}},del(k){try{localStorage.removeItem('teiyomi:'+k)}catch(_){}}};
+const PKCS8_HEAD=hex('302e020100300506032b656e04220420');  // X25519 の秘密鍵（32バイト）を PKCS#8 に包む頭
+async function privFromRaw(raw){const der=new Uint8Array(48);der.set(PKCS8_HEAD);der.set(new Uint8Array(raw),16);
+  return crypto.subtle.importKey('pkcs8',der,{name:'X25519'},false,['deriveBits']);}
+async function inboxRaw(pw){const base=await crypto.subtle.importKey('raw',enc(pw),'PBKDF2',false,['deriveBits']);
+  return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc('teiyomi-inbox'),iterations:310000},base,256);}
+async function unseal(priv,box){
+  const pub=await crypto.subtle.importKey('raw',hex(box.epk),{name:'X25519'},false,[]);
+  const shared=await crypto.subtle.deriveBits({name:'X25519',public:pub},priv,256);
+  const hk=await crypto.subtle.importKey('raw',shared,'HKDF',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:enc('teiyomi-seal')},hk,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(box.iv)},key,ub64(box.ct)));}
+async function fetchJSON(path){const r=await fetch(DATA_BASE+path+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json();}
+
+// ---- 小さな Markdown 表示（見出し・太字・コード・箇条書き・表・段落だけ。HTML は全部エスケープ）
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inl=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+const cells=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+function md(text){
+  const L=text.replace(/\r/g,'').split('\n');const out=[];let i=0;
+  while(i<L.length){const l=L[i];
+    if(!l.trim()){i++;continue;}
+    let m=/^(#{1,3})\s+(.*)$/.exec(l);if(m){const n=m[1].length;out.push(`<h${n}>${inl(m[2])}</h${n}>`);i++;continue;}
+    if(/^\s*\|/.test(l)){const rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
+      let h=null,b=rows;if(rows.length>1&&/^\s*\|?\s*:?-{2,}/.test(rows[1])){h=cells(rows[0]);b=rows.slice(2);}
+      out.push('<div class="tw"><table>'+(h?'<tr>'+h.map(c=>`<th>${inl(c)}</th>`).join('')+'</tr>':'')+b.map(r=>'<tr>'+cells(r).map(c=>`<td>${inl(c)}</td>`).join('')+'</tr>').join('')+'</table></div>');continue;}
+    if(/^\s*[-*]\s+/.test(l)){const it=[];while(i<L.length&&/^\s*[-*]\s+/.test(L[i]))it.push(L[i++].replace(/^\s*[-*]\s+/,''));
+      out.push('<ul>'+it.map(x=>`<li>${inl(x)}</li>`).join('')+'</ul>');continue;}
+    const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,3}\s|\s*\||\s*[-*]\s)/.test(L[i]))p.push(L[i++]);
+    out.push(`<p>${p.map(inl).join('<br>')}</p>`);}
+  return out.join('');}
+
+const label=n=>{const m=/^(\d{4})(\d{2})(\d{2})(_all)?$/.exec(n);return m?`${m[1]}/${m[2]}/${m[3]}${m[4]?'（全データの式）':''}`:n;};
+let PRIV=null,FILES=[];
+async function getPriv(sample){
+  const raw=LS.get('ik');
+  if(raw){try{const k=await privFromRaw(ub64(raw));await unseal(k,sample);return k;}catch(_){LS.del('ik');}}
+  const L=$('#lock');L.hidden=false;$('#lockpw').focus();
+  return new Promise(res=>{$('#lockf').onsubmit=async e=>{e.preventDefault();const msg=$('#lockmsg');msg.textContent='確認中…';
+    try{const r=await inboxRaw($('#lockpw').value.trim().normalize('NFKC'));const k=await privFromRaw(r);await unseal(k,sample);
+      LS.set('ik',b64(r));$('#lockpw').value='';L.hidden=true;res(k);}
+    catch(err){msg.textContent=(err&&err.name==='NotSupportedError')?'この端末のブラウザはこの暗号（X25519）に対応していません。ブラウザを新しくしてください。':'合言葉が違うか、通信できませんでした。';}};});}
+async function show(n){
+  const rep=$('#rep');rep.innerHTML='<div class="sub">読み込み中…</div>';$('#sel').value=n;
+  const i=FILES.indexOf(n);$('#prev').disabled=i>=FILES.length-1;$('#next').disabled=i<=0;
+  try{rep.innerHTML=md(await unseal(PRIV,await fetchJSON(DIR+n+'.json')));}
+  catch(e){rep.innerHTML=`<div class="sub err">このレポートを開けませんでした（${esc(String(e.message||e))}）。</div>`;}}
+(async()=>{
+  try{const ix=await fetchJSON(DIR+'index.json');FILES=(ix.files||[]).filter(x=>/^\d{8}(_all)?$/.test(x)).sort((a,b)=>a.slice(0,8)===b.slice(0,8)?a.length-b.length:(a<b?1:-1));}  // 新しい日から。同じ日は日次→全データの式
+  catch(e){$('#rep').innerHTML='<div class="sub err">レポートの一覧を読めませんでした。少し待ってから開き直してください。</div>';return;}
+  if(!FILES.length){$('#rep').innerHTML='<div class="sub">まだレポートがありません。</div>';return;}
+  $('#sel').innerHTML=FILES.map(n=>`<option value="${n}">${label(n)}</option>`).join('');
+  let sample;try{sample=await fetchJSON(DIR+FILES[0]+'.json');}catch(e){$('#rep').innerHTML='<div class="sub err">通信できませんでした。</div>';return;}
+  PRIV=await getPriv(sample);
+  $('#sel').onchange=()=>show($('#sel').value);
+  $('#prev').onclick=()=>{const i=FILES.indexOf($('#sel').value);if(i<FILES.length-1)show(FILES[i+1]);};
+  $('#next').onclick=()=>{const i=FILES.indexOf($('#sel').value);if(i>0)show(FILES[i-1]);};
+  $('#forget').onclick=()=>{LS.del('ik');location.reload();};
+  const q=new URLSearchParams(location.search).get('d');show(q&&FILES.includes(q)?q:FILES[0]);
+})();
+</script>
+</body></html>
