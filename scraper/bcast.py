@@ -439,6 +439,39 @@ def fetch_od3(jcd: int, rno: int, D: str, kind: str) -> dict | None:
 ODDS_PRE_MIN = 15   # 締切の何分前から締切前オッズを取るか（3分ごと、いちばん新しいものを残す）
 
 
+# ---- 締切前オッズの推移（12/25 殿：スマートマネー研究用）。odds/YYYYMMDD.json とは別に、平文の1レース1ファイルへ足していく。
+#      odds_hist/YYYYMMDD/JJ-RR.json ＝ [{"at":..., "rem":締切までの分, "odds":{目:倍率}}, ...]（整形なし）。
+#      締切16分前〜締切まで・120目そろい・前回と中身が違うときだけ・1レース最大8時点。失敗しても本体の処理には影響させない。
+HIST_MIN = 16
+HIST_MAX = 8
+
+
+def save_odds_hist(root: Path, D: str, rid: str, now: dt.datetime, mins: float, o: dict) -> bool:
+    try:
+        if not (0 < mins <= HIST_MIN) or not o or len(o) != 120:
+            return False
+        f = root / "odds_hist" / D / f"{rid[9:]}.json"
+        h = []
+        if f.exists():
+            try:
+                h = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                h = []
+            if not isinstance(h, list):
+                h = []
+        if len(h) >= HIST_MAX or (h and h[-1].get("odds") == o):
+            return False
+        h.append({"at": now.isoformat(timespec="seconds"), "rem": round(mins, 1), "odds": o})
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(h, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        tmp.replace(f)
+        return True
+    except Exception as ex:  # 推移の記録で失敗しても、odds/ の保存や取得は続ける
+        print("オッズ推移の記録で失敗（本体には影響なし）", type(ex).__name__)
+        return False
+
+
 def update_odds(root: Path, D: str, day: dict, now: dt.datetime) -> int:
     path = root / "odds" / f"{D}.json"
     od = read_json(path, {"date": D, "races": {}})
@@ -461,6 +494,7 @@ def update_odds(root: Path, D: str, day: dict, now: dt.datetime) -> int:
                 o = fetch_od3(r["jcd"], r["rno"], D, "smt"); n += 1
                 if o:
                     e["pre"] = {"at": now.isoformat(timespec="seconds"), "mins": round(mins, 1), "o": o}
+                    save_odds_hist(root, D, r["id"], now, mins, o)
     od["races"] = {k: v for k, v in od["races"].items() if v}
     if n:
         write_json(path, od)
